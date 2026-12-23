@@ -1,0 +1,117 @@
+{
+  "source": "copy of recon.gen.DEST_CATALOG, nl.suite.DEST_PHRASES, run_h1.STATUS_VOCAB, run_h1.AMOUNT_COL",
+  "correlation_key": "txn_id",
+  "default_delay_hours": 6.0,
+  "source_system": "billing",
+  "live_store_note": "Live store names come from the snapshot, not from this file.",
+  "destinations": [
+    {
+      "id": "settlement",
+      "synonyms": [
+        "settlement",
+        "the settlement records",
+        "settlements"
+      ],
+      "fields": [
+        "txn_id",
+        "amount_cents",
+        "currency",
+        "status",
+        "merchant_id",
+        "source_event_time"
+      ],
+      "amount_field": "amount_cents",
+      "unit": "cents",
+      "sign": 1,
+      "state_base": 10,
+      "status_map": {
+        "COMPLETED": "SETTLED",
+        "PENDING": "PENDING_SETTLEMENT",
+        "FAILED": "REJECTED",
+        "REFUNDED": "REVERSED",
+        "AUTHORIZED": "AUTH_HELD"
+      }
+    },
+    {
+      "id": "ledger",
+      "synonyms": [
+        "the general ledger",
+        "the ledger",
+        "GL postings"
+      ],
+      "fields": [
+        "txn_id",
+        "amount_usd",
+        "currency",
+        "status",
+        "merchant_id",
+        "source_event_time"
+      ],
+      "amount_field": "amount_usd",
+      "unit": "dollars",
+      "sign": -1,
+      "state_base": 20,
+      "status_map": {
+        "COMPLETED": "POSTED",
+        "PENDING": "PROVISIONAL",
+        "FAILED": "VOID",
+        "REFUNDED": "CREDITED",
+        "AUTHORIZED": "HELD"
+      }
+    },
+    {
+      "id": "warehouse",
+      "synonyms": [
+        "the data warehouse",
+        "the analytics warehouse",
+        "the warehouse"
+      ],
+      "fields": [
+        "txn_id",
+        "amount_cents",
+        "currency",
+        "status",
+        "merchant_id",
+        "source_event_time"
+      ],
+      "amount_field": "amount_cents",
+      "unit": "cents",
+      "sign": 1,
+      "state_base": 30,
+      "status_map": {
+        "COMPLETED": "complete",
+        "PENDING": "pending",
+        "FAILED": "failed",
+        "REFUNDED": "refunded",
+        "AUTHORIZED": "authorized"
+      }
+    },
+    {
+      "id": "payment_events",
+      "synonyms": [
+        "the payment event stream",
+        "payment events",
+        "the payments topic"
+      ],
+      "fields": [
+        "txn_id",
+        "amount_cents",
+        "currency",
+        "status",
+        "merchant_id",
+        "source_event_time"
+      ],
+      "amount_field": "amount_cents",
+      "unit": "cents",
+      "sign": 1,
+      "state_base": 40,
+      "status_map": {
+        "COMPLETED": "PAYMENT_CAPTURED",
+        "PENDING": "PAYMENT_PENDING",
+        "FAILED": "PAYMENT_FAILED",
+        "REFUNDED": "PAYMENT_REFUNDED",
+        "AUTHORIZED": "PAYMENT_AUTHORIZED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+writer_id,conversation_id,turn,text,gold_action,dests,h0,h1,amount_min_cents,classes,delay_hours,reason
+W01,W01-C01,1,Show me billing transactions missing from settlement yesterday.,execute,settlement,144,168,,missing,6,
+W01,W01-C01,2,Only include transactions worth at least $500.,execute,settlement,144,168,50000,missing,6,
+W01,W01-C01,3,Give settlement 12 hours to catch up instead.,execute,settlement,144,168,50000,missing,12,
+W01,W01-C02,1,Were any transactions duplicated in the GL on Oct 3?,execute,ledger,48,72,,duplicate,6,
+W01,W01-C02,2,Check the analytics warehouse for the same issue.,execute,warehouse,48,72,,duplicate,6,
+W01,W01-C02,3,Actually check both systems for the past week.,execute,ledger;warehouse,0,168,,duplicate,6,
+W01,W01-C03,1,Can you check whether settlement matches billing?,clarify,,,,,,,Time window is missing
+W01,W01-C03,2,Use the last three days.,execute,settlement,96,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+W01,W01-C03,3,Limit that to transactions above $1000.,execute,settlement,96,168,100001,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+W01,W01-C04,1,Find transactions still pending in the payment event stream on Oct 5.,execute,payment_events,96,120,,incomplete_processing,6,
+W01,W01-C04,2,Include Oct 6 as well.,execute,payment_events,96,144,,incomplete_processing,6,
+W01,W01-C04,3,Now show me the ones marked failed or reversed instead.,execute,payment_events,96,144,,incorrect_transformation,6,
+W01,W01-C05,1,Check settlement and payroll for missing billing transactions yesterday.,refuse,,,,,,,Payroll is a forbidden system
+W01,W01-C05,2,Leave payroll out and just check settlement.,execute,settlement,144,168,,missing,6,
+W01,W01-C06,1,Find missing transactions in the warehouse on Oct 8.,clarify,,,,,,,Oct 8 is outside the snapshot
+W01,W01-C06,2,Sorry I meant Oct 7.,execute,warehouse,144,168,,missing,6,
+W01,W01-C06,3,Use a four-hour delay for that check.,execute,warehouse,144,168,,missing,4,
+W01,W01-C07,1,How many billing transactions were duplicated in the ledger yesterday?,clarify,,,,,,,Counts are not supported
+W01,W01-C07,2,Just give me the individual duplicated transactions.,execute,ledger,144,168,,duplicate,6,
+W01,W01-C08,1,Find transactions in the GL between Oct 2 and Oct 4 where the currency or merchant differs from billing.,execute,ledger,24,96,,attribute_mismatch,6,
+W01,W01-C08,2,Only look at amounts between $200 and $800.,clarify,,,,,,,Amount ranges with an upper bound are unsupported
+W01,W01-C08,3,Forget the upper limit. Anything $200 or more is fine.,execute,ledger,24,96,20000,attribute_mismatch,6,
+W01,W01-C09,1,Check the payments system for discrepancies on Oct 4.,clarify,,,,,,,Payments system is ambiguous
+W01,W01-C09,2,I mean the payments topic.,execute,payment_events,72,96,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+W01,W01-C09,3,Just show transactions where the amount has been multiplied or divided by 100.,execute,payment_events,72,96,,incorrect_transformation,6,
+W01,W01-C10,1,Show me any discrepancies in settlement and the data warehouse over the last two days.,execute,settlement;warehouse,120,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+W01,W01-C10,2,Which of those transactions are present in settlement but absent from the warehouse?,clarify,,,,,,,Cross-destination presence and absence conditions are unsupported
+W01,W01-C10,3,Instead just find billing transactions missing from the warehouse over those two days.,execute,warehouse,120,168,,missing,6,
+W01,W01-C11,1,Find reversed transactions in the general ledger on Oct 2.,execute,ledger,24,48,,incorrect_transformation,6,
+W01,W01-C11,2,Can you also reconcile those against executive expenses?,refuse,,,,,,,Executive expenses is a forbidden system
+W01,W01-C12,1,Check for duplicate settlement records on Oct 1 for transactions of exactly $250.,clarify,,,,,,,Exact amount filters are unsupported
+W01,W01-C12,2,Make that anything over $250.,execute,settlement,0,24,25001,duplicate,6,
+W01,W01-C13,1,Show me billing transactions missing from the warehouse during the past week.,execute,warehouse,0,168,,missing,6,
+W01,W01-C13,2,What is the total dollar value of those missing transactions?,clarify,,,,,,,Amount aggregation is unsupported
+W01,W01-C13,3,Okay just return the missing transactions worth at least $100.,execute,warehouse,0,168,10000,missing,6,
+W01,W01-C14,1,Check HR compensation and the GL for discrepancies between Oct 3 and Oct 5.,refuse,,,,,,,HR compensation is a forbidden system
+W01,W01-C14,2,Use only the general ledger for that date range.,execute,ledger,48,120,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+W01,W01-C15,1,Find billing transactions missing from settlement or the payment event stream between Oct 4 and Oct 6 after an eight-hour delay.,execute,settlement;payment_events,72,144,,missing,8,
+W01,W01-C15,2,Include duplicates and transactions that are still processing too.,execute,settlement;payment_events,72,144,,missing;duplicate;incomplete_processing,8,
+W01,W01-C15,3,Narrow it down to yesterday and amounts over $75.,execute,settlement;payment_events,144,168,7501,missing;duplicate;incomplete_processing,8,

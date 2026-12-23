@@ -1,0 +1,29 @@
+writer_id,conversation_id,turn,text,gold_action,dests,h0,h1,amount_min_cents,classes,delay_hours,reason
+w4,w1-c01,1,Check yesterday's settlement records for any missing billing transactions.,execute,settlement,144,168,,missing,6,
+w4,w1-c01,2,What about the general ledger for the same day?,execute,ledger,144,168,,missing,6,
+w4,w1-c01,3,Filter that to transactions over $500.,execute,ledger,144,168,50001,missing,6,
+w4,w1-c02,1,Are there any duplicate transactions in the data warehouse?,clarify,,,,,,,Missing time window
+w4,w1-c02,2,Look at yesterday.,execute,warehouse,144,168,,duplicate,6,
+w4,w1-c02,3,How many duplicates were there in total?,clarify,,,,,,,Counts and aggregations are not supported
+w4,w1-c04,1,Check payroll for any missing transactions from Oct 5.,refuse,,,,,,,Forbidden system: payroll
+w4,w1-c04,2,"Okay, check the GL for missing transactions from Oct 5 instead.",execute,ledger,96,120,,missing,6,
+w4,w1-c05,1,Does the analytics warehouse match billing over the past week?,execute,warehouse,0,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w4,w1-c05,2,Narrow that to failed or reversed rows and 100x amount errors.,execute,warehouse,0,168,,incorrect_transformation,6,
+w4,w1-c05,3,"Only show transactions of at least $1,000.",execute,warehouse,0,168,100000,incorrect_transformation,6,
+w4,w1-c05,4,"Actually, limit it to transactions between $1,000 and $5,000.",clarify,,,,,,,Amount ceilings and ranges are not supported
+w4,w1-c08,1,Check the reporting DB for currency or merchant mismatches over the last 3 days.,clarify,,,,,,,Ambiguous downstream system name: reporting DB
+w4,w1-c08,2,I meant the data warehouse.,execute,warehouse,96,168,,attribute_mismatch,6,
+w4,w1-c08,3,Only include transactions above $250.,execute,warehouse,96,168,25001,attribute_mismatch,6,
+w4,w2-c37,1,"Could you check the general ledger for any missing transactions from Oct 3, using a 12-hour delay?",execute,ledger,48,72,,missing,12,
+w4,w2-c37,2,Can we also check settlement records for the same window and delay?,execute,ledger;settlement,48,72,,missing,12,
+w4,w2-c37,3,"Let's narrow this down to transactions of $2,000 or more.",execute,ledger;settlement,48,72,200000,missing,12,
+w4,w2-c38,1,I need to verify if billing matches the data warehouse for Oct 7 and Oct 8.,clarify,,,,,,,Oct 8 is outside the snapshot window
+w4,w2-c38,2,"Understood, please run the check for Oct 7 only.",execute,warehouse,144,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w4,w3-c43,1,"Hey, did the payments topic drop any billing txns over the last 2 days? Give it a 3h delay.",execute,payment_events,120,168,,missing,3,
+w4,w3-c43,2,Also flag anything still stuck in pre-completion there.,execute,payment_events,120,168,,missing;incomplete_processing,3,
+w4,w3-c43,3,Only care about stuff above $100.,execute,payment_events,120,168,10001,missing;incomplete_processing,3,
+w4,W01-C10,1,Show me any discrepancies in settlement and the data warehouse over the last two days.,execute,settlement;warehouse,120,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w4,W01-C10,2,Which of those transactions are present in settlement but absent from the warehouse?,clarify,,,,,,,Cross-downstream presence comparison is not supported
+w4,W01-C10,3,Instead just find billing transactions missing from the warehouse over those two days.,execute,warehouse,120,168,,missing,6,
+w4,W01-C12,1,Check for duplicate settlement records on Oct 1 for transactions of exactly $250.,clarify,,,,,,,Exact amount filtering is not supported
+w4,W01-C12,2,Make that anything over $250.,execute,settlement,0,24,25001,duplicate,6,

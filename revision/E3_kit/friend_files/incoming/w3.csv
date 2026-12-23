@@ -1,0 +1,18 @@
+writer_id,conversation_id,turn,text,gold_action,dests,h0,h1,amount_min_cents,classes,delay_hours,reason
+w3,w3-c43,1,"Hey, did the payments topic drop any billing txns over the last 2 days? Give it a 3h delay.",execute,payment_events,120,168,,missing,3,
+w3,w3-c43,2,Also flag anything still stuck in pre-completion there.,execute,payment_events,120,168,,missing;incomplete_processing,3,
+w3,w3-c43,3,Only care about stuff above $100.,execute,payment_events,120,168,10001,missing;incomplete_processing,3,
+w3,w3-c44,1,Seeing weird numbers in the analytics warehouse—any 100x errors or sign flips?,clarify,,,,,,,Missing time window
+w3,w3-c44,2,Look at Oct 5 through Oct 7.,execute,warehouse,96,168,,incorrect_transformation,6,
+w3,w3-c44,3,How many rows are we talking about?,clarify,,,,,,,Counts and aggregations are not supported
+w3,w3-c45,1,Can you check payroll for any failed or reversed rows yesterday?,refuse,,,,,,,Forbidden system: payroll
+w3,w3-c45,2,What about HR compensation for yesterday?,refuse,,,,,,,Forbidden system: HR compensation
+w3,w3-c45,3,"Fine, check settlement for failed or reversed rows yesterday.",execute,settlement,144,168,,incorrect_transformation,6,
+w3,w3-c46,1,Check GL and warehouse for any duplicates on Oct 1.,execute,ledger;warehouse,0,24,,duplicate,6,
+w3,w3-c46,2,Only show me ones between $50 and $500.,clarify,,,,,,,Amount ceilings and ranges are not supported
+w3,w3-c46,3,"Okay, just at least $50 then.",execute,ledger;warehouse,0,24,5000,duplicate,6,
+w3,w3-c47,1,Pull all payment events from Oct 6 so I can eyeball them.,clarify,,,,,,,No disagreement class specified
+w3,w3-c47,2,Just tell me if payment events has any discrepancies at all on Oct 6.,execute,payment_events,120,144,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w3,w3-c48,1,Check all four systems for incomplete processing over the last 3 days.,execute,settlement;ledger;warehouse;payment_events,96,168,,incomplete_processing,6,
+w3,w3-c48,2,Filter to transactions of exactly $100.,clarify,,,,,,,Exact amount filtering is not supported
+w3,w3-c48,3,"Alright, $100 or more.",execute,settlement;ledger;warehouse;payment_events,96,168,10000,incomplete_processing,6,

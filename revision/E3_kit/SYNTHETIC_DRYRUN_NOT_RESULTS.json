@@ -1,0 +1,15 @@
+{
+  "label": "SYNTHETIC_DRYRUN_NOT_RESULTS",
+  "not_results": true,
+  "model_called": false,
+  "directory": "./revision/E3_kit/synthetic_dryrun",
+  "writers": 3,
+  "writer_ids": [
+    "writer_a",
+    "writer_b",
+    "writer_c"
+  ],
+  "conversations": 30,
+  "double_labelled": 10,
+  "note": "Synthetic dry run of the ingestion gate. Not study results and not for the paper."
+}

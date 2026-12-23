@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-17T07:54:29Z",
+  "model": "qwen3:30b-a3b",
+  "shots": 3,
+  "suites": [
+    "generated"
+  ],
+  "schema_version": 1,
+  "temperature": 0,
+  "seed": 0,
+  "max_tokens": 4096,
+  "hashes": {
+    "run_h1.py": "33cef573caa845be529a7584bd2abac755070ee0109ba2ea4b53da475ea39012",
+    "nl/structured.py": "b52c1fbcd6b102263d411db272d33c4ced075f1f3894a0cfd7dd9fd371ab9dec",
+    "run_e1.py": "627bb339da84d31744f8aa0260fa8534b608960e6d014bd99efab1c58ffa1f44",
+    "recon/engine.py": "221d2a15c854db4a9c90fdc9ef579b2c5213f879b8a932c0978df0cf6c654457",
+    "nl/human_suite.jsonl": "aa6d8145de2f56d3eb641fe4f1eb7d69b41eeff9b14af38e99affe84ae065635"
+  },
+  "world_s": 0.583,
+  "arm": "cap4096_json",
+  "force_json": true
+}

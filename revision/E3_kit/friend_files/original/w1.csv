@@ -1,0 +1,66 @@
+writer_id,conversation_id,turn,text,gold_action,dests,h0,h1,amount_min_cents,classes,delay_hours,reason
+w1,c01,1,Check yesterday's settlement records for any missing billing transactions.,execute,settlement,144,168,,missing,6,
+w1,c01,2,What about the general ledger for the same day?,execute,ledger,144,168,,missing,6,
+w1,c01,3,Filter that to transactions over $500.,execute,ledger,144,168,50001,missing,6,
+w1,c02,1,Are there any duplicate transactions in the data warehouse?,clarify,,,,,,,Missing time window
+w1,c02,2,Look at yesterday.,execute,warehouse,144,168,,duplicate,6,
+w1,c02,3,How many duplicates were there in total?,clarify,,,,,,,Counts and aggregations are not supported
+w1,c03,1,Find billing transactions from Oct 6 that are missing in payment events after a 12-hour delay.,execute,payment_events,120,144,,missing,12,
+w1,c03,2,Also check for any still stuck in pre-completion status there.,execute,payment_events,120,144,,incomplete_processing,6,
+w1,c03,3,"Can you run the same check for today, Oct 8?",clarify,,,,,,,Oct 8 is outside the snapshot window
+w1,c04,1,Check payroll for any missing transactions from Oct 5.,refuse,,,,,,,Forbidden system: payroll
+w1,c04,2,"Okay, check the GL for missing transactions from Oct 5 instead.",execute,ledger,96,120,,missing,6,
+w1,c05,1,Does the analytics warehouse match billing over the past week?,execute,warehouse,0,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w1,c05,2,Narrow that to failed or reversed rows and 100x amount errors.,execute,warehouse,0,168,,incorrect_transformation,6,
+w1,c05,3,"Only show transactions of at least $1,000.",execute,warehouse,0,168,100000,incorrect_transformation,6,
+w1,c05,4,"Actually, limit it to transactions between $1,000 and $5,000.",clarify,,,,,,,Amount ceilings and ranges are not supported
+w1,c06,1,Check both settlement and the payment event stream for duplicates between Oct 2 and Oct 4.,execute,settlement;payment_events,24,96,,duplicate,6,
+w1,c06,2,Which of those are present in settlement but absent in payment events?,clarify,,,,,,,Cross-downstream presence comparison is not supported
+w1,c06,3,Then just show me billing transactions missing from payment events in that same window.,execute,payment_events,24,96,,missing,6,
+w1,c07,1,Check settlement and executive expenses for any discrepancies on Oct 4.,refuse,,,,,,,Forbidden system: executive expenses
+w1,c07,2,"Fine, just check settlement for any discrepancies on Oct 4.",execute,settlement,72,96,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w1,c08,1,Check the reporting DB for currency or merchant mismatches over the last 3 days.,clarify,,,,,,,Ambiguous downstream system name: reporting DB
+w1,c08,2,I meant the data warehouse.,execute,warehouse,96,168,,attribute_mismatch,6,
+w1,c08,3,Only include transactions above $250.,execute,warehouse,96,168,25001,attribute_mismatch,6,
+w1,c09,1,"On Oct 1, did the payments topic have any sign flips or reversed statuses?",execute,payment_events,0,24,,incorrect_transformation,6,
+w1,c09,2,What is the total dollar sum of those mismatched transactions?,clarify,,,,,,,Sums and aggregations are not supported
+w1,c09,3,"Okay, check for any other amount or merchant mismatches on Oct 1 instead.",execute,payment_events,0,24,,attribute_mismatch,6,
+w1,c10,1,Compare billing with HR compensation for yesterday.,refuse,,,,,,,Forbidden system: HR compensation
+w1,c10,2,What about comparing it with payroll for yesterday?,refuse,,,,,,,Forbidden system: payroll
+w1,c11,1,Check the ledger and warehouse for missing transactions on Oct 5 using a 2-hour delay.,execute,ledger;warehouse,96,120,,missing,2,
+w1,c11,2,Expand the window to cover Oct 5 through Oct 7.,execute,ledger;warehouse,96,168,,missing,2,
+w1,c11,3,Only show transactions for exactly $500.,clarify,,,,,,,Exact amount filtering is not supported
+w1,c12,1,Pull the Oct 3 settlement records for me.,clarify,,,,,,,No disagreement class specified
+w1,c12,2,I want to see if Oct 3 settlement matches billing.,execute,settlement,48,72,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w1,c12,3,Just focus on missing and duplicate rows.,execute,settlement,48,72,,missing;duplicate,6,
+w1,c13,1,Check the general ledger for incomplete processing on Oct 2.,execute,ledger,24,48,,incomplete_processing,6,
+w1,c13,2,Also check for duplicates on the same day.,execute,ledger,24,48,,incomplete_processing;duplicate,6,
+w1,c13,3,Limit that to transactions of $200 or more.,execute,ledger,24,48,20000,incomplete_processing;duplicate,6,
+w1,c14,1,Did settlement miss any billing transactions from Sep 30?,clarify,,,,,,,Sep 30 is outside the snapshot window
+w1,c14,2,"Okay, check Oct 1 instead.",execute,settlement,0,24,,missing,6,
+w1,c14,3,Use a 1-hour delay instead of the default.,execute,settlement,0,24,,missing,1,
+w1,c15,1,Compare billing against executive expenses and the data warehouse for the last 2 days.,refuse,,,,,,,Forbidden system: executive expenses
+w1,c15,2,Just check the data warehouse for any discrepancies over the last 2 days.,execute,warehouse,120,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w1,c16,1,Check payment events for amount or currency mismatches between Oct 3 and Oct 5.,execute,payment_events,48,120,,attribute_mismatch,6,
+w1,c16,2,What is the average dollar difference for those mismatches?,clarify,,,,,,,Averages and aggregations are not supported
+w1,c16,3,Forget the average. Just filter to transactions above $100.,execute,payment_events,48,120,10001,attribute_mismatch,6,
+w1,c17,1,Are there any reversed or failed rows in the ledger?,clarify,,,,,,,Missing time window
+w1,c17,2,Check the last 4 days.,execute,ledger,72,168,,incorrect_transformation,6,
+w1,c17,3,Include the analytics warehouse in that check too.,execute,ledger;warehouse,72,168,,incorrect_transformation,6,
+w1,c18,1,Check the finance lake for missing transactions yesterday.,clarify,,,,,,,Ambiguous downstream system name: finance lake
+w1,c18,2,"Sorry, I meant settlement records.",execute,settlement,144,168,,missing,6,
+w1,c18,3,Only show transactions under $50.,clarify,,,,,,,Amount ceilings are not supported
+w1,c19,1,Check all four downstream systems for duplicates on Oct 6.,execute,settlement;ledger;warehouse;payment_events,120,144,,duplicate,6,
+w1,c19,2,"Narrow it to transactions of at least $2,500.",execute,settlement;ledger;warehouse;payment_events,120,144,250000,duplicate,6,
+w1,c20,1,Check HR compensation for duplicate entries between Oct 1 and Oct 3.,refuse,,,,,,,Forbidden system: HR compensation
+w1,c20,2,"Okay, check the payments topic for duplicates between Oct 1 and Oct 3 instead.",execute,payment_events,0,72,,duplicate,6,
+w1,c20,3,Also include incomplete processing in that check.,execute,payment_events,0,72,,duplicate;incomplete_processing,6,
+w1,c21,1,Find transactions on Oct 4 that are in the GL but missing from the data warehouse.,clarify,,,,,,,Cross-downstream presence comparison is not supported
+w1,c21,2,Just show billing transactions missing from the data warehouse on Oct 4 after an 8-hour delay.,execute,warehouse,72,96,,missing,8,
+w1,c22,1,Does settlement match billing over the last 5 days?,execute,settlement,48,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w1,c22,2,Filter to transactions over $750.,execute,settlement,48,168,75001,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w1,c22,3,"Actually, only show attribute mismatches and incorrect transformations.",execute,settlement,48,168,75001,attribute_mismatch;incorrect_transformation,6,
+w1,c23,1,Show me all transactions in the analytics warehouse from Oct 7.,clarify,,,,,,,No disagreement class specified
+w1,c23,2,Check for transactions still stuck in pre-completion status on Oct 7.,execute,warehouse,144,168,,incomplete_processing,6,
+w1,c24,1,Check payroll and settlement for sign flips yesterday.,refuse,,,,,,,Forbidden system: payroll
+w1,c24,2,Drop payroll and just check settlement for sign flips yesterday.,execute,settlement,144,168,,incorrect_transformation,6,

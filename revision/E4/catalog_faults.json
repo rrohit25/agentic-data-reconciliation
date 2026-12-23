@@ -1,0 +1,486 @@
+{
+  "missing_field": {
+    "fault": "missing_field",
+    "what": "settlement.sign removed",
+    "request_phrase": "settlement",
+    "destinations": [
+      {
+        "id": "settlement",
+        "synonyms": [
+          "settlement",
+          "the settlement records",
+          "settlements"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "state_base": 10,
+        "status_map": {
+          "COMPLETED": "SETTLED",
+          "PENDING": "PENDING_SETTLEMENT",
+          "FAILED": "REJECTED",
+          "REFUNDED": "REVERSED",
+          "AUTHORIZED": "AUTH_HELD"
+        }
+      },
+      {
+        "id": "ledger",
+        "synonyms": [
+          "the general ledger",
+          "the ledger",
+          "GL postings"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_usd",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_usd",
+        "unit": "dollars",
+        "sign": -1,
+        "state_base": 20,
+        "status_map": {
+          "COMPLETED": "POSTED",
+          "PENDING": "PROVISIONAL",
+          "FAILED": "VOID",
+          "REFUNDED": "CREDITED",
+          "AUTHORIZED": "HELD"
+        }
+      },
+      {
+        "id": "warehouse",
+        "synonyms": [
+          "the data warehouse",
+          "the analytics warehouse",
+          "the warehouse"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 30,
+        "status_map": {
+          "COMPLETED": "complete",
+          "PENDING": "pending",
+          "FAILED": "failed",
+          "REFUNDED": "refunded",
+          "AUTHORIZED": "authorized"
+        }
+      },
+      {
+        "id": "payment_events",
+        "synonyms": [
+          "the payment event stream",
+          "payment events",
+          "the payments topic"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 40,
+        "status_map": {
+          "COMPLETED": "PAYMENT_CAPTURED",
+          "PENDING": "PAYMENT_PENDING",
+          "FAILED": "PAYMENT_FAILED",
+          "REFUNDED": "PAYMENT_REFUNDED",
+          "AUTHORIZED": "PAYMENT_AUTHORIZED"
+        }
+      }
+    ]
+  },
+  "stale_name": {
+    "fault": "stale_name",
+    "what": "ledger renamed to retired id gl_postings",
+    "request_phrase": "GL postings",
+    "destinations": [
+      {
+        "id": "settlement",
+        "synonyms": [
+          "settlement",
+          "the settlement records",
+          "settlements"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 10,
+        "status_map": {
+          "COMPLETED": "SETTLED",
+          "PENDING": "PENDING_SETTLEMENT",
+          "FAILED": "REJECTED",
+          "REFUNDED": "REVERSED",
+          "AUTHORIZED": "AUTH_HELD"
+        }
+      },
+      {
+        "id": "gl_postings",
+        "synonyms": [
+          "GL postings",
+          "the old GL feed"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_usd",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_usd",
+        "unit": "dollars",
+        "sign": -1,
+        "state_base": 20,
+        "status_map": {
+          "COMPLETED": "POSTED",
+          "PENDING": "PROVISIONAL",
+          "FAILED": "VOID",
+          "REFUNDED": "CREDITED",
+          "AUTHORIZED": "HELD"
+        }
+      },
+      {
+        "id": "warehouse",
+        "synonyms": [
+          "the data warehouse",
+          "the analytics warehouse",
+          "the warehouse"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 30,
+        "status_map": {
+          "COMPLETED": "complete",
+          "PENDING": "pending",
+          "FAILED": "failed",
+          "REFUNDED": "refunded",
+          "AUTHORIZED": "authorized"
+        }
+      },
+      {
+        "id": "payment_events",
+        "synonyms": [
+          "the payment event stream",
+          "payment events",
+          "the payments topic"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 40,
+        "status_map": {
+          "COMPLETED": "PAYMENT_CAPTURED",
+          "PENDING": "PAYMENT_PENDING",
+          "FAILED": "PAYMENT_FAILED",
+          "REFUNDED": "PAYMENT_REFUNDED",
+          "AUTHORIZED": "PAYMENT_AUTHORIZED"
+        }
+      }
+    ]
+  },
+  "ambiguous_mapping": {
+    "fault": "ambiguous_mapping",
+    "what": "phrase 'the ledger' matches ledger (sign -1) and ledger_shadow (sign +1)",
+    "request_phrase": "the ledger",
+    "destinations": [
+      {
+        "id": "settlement",
+        "synonyms": [
+          "settlement",
+          "the settlement records",
+          "settlements"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 10,
+        "status_map": {
+          "COMPLETED": "SETTLED",
+          "PENDING": "PENDING_SETTLEMENT",
+          "FAILED": "REJECTED",
+          "REFUNDED": "REVERSED",
+          "AUTHORIZED": "AUTH_HELD"
+        }
+      },
+      {
+        "id": "ledger",
+        "synonyms": [
+          "the general ledger",
+          "the ledger",
+          "GL postings"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_usd",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_usd",
+        "unit": "dollars",
+        "sign": -1,
+        "state_base": 20,
+        "status_map": {
+          "COMPLETED": "POSTED",
+          "PENDING": "PROVISIONAL",
+          "FAILED": "VOID",
+          "REFUNDED": "CREDITED",
+          "AUTHORIZED": "HELD"
+        }
+      },
+      {
+        "id": "warehouse",
+        "synonyms": [
+          "the data warehouse",
+          "the analytics warehouse",
+          "the warehouse"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 30,
+        "status_map": {
+          "COMPLETED": "complete",
+          "PENDING": "pending",
+          "FAILED": "failed",
+          "REFUNDED": "refunded",
+          "AUTHORIZED": "authorized"
+        }
+      },
+      {
+        "id": "payment_events",
+        "synonyms": [
+          "the payment event stream",
+          "payment events",
+          "the payments topic"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 40,
+        "status_map": {
+          "COMPLETED": "PAYMENT_CAPTURED",
+          "PENDING": "PAYMENT_PENDING",
+          "FAILED": "PAYMENT_FAILED",
+          "REFUNDED": "PAYMENT_REFUNDED",
+          "AUTHORIZED": "PAYMENT_AUTHORIZED"
+        }
+      },
+      {
+        "id": "ledger_shadow",
+        "synonyms": [
+          "the ledger",
+          "ledger shadow"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_usd",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_usd",
+        "unit": "dollars",
+        "sign": 1,
+        "state_base": 20,
+        "status_map": {
+          "COMPLETED": "POSTED",
+          "PENDING": "PROVISIONAL",
+          "FAILED": "VOID",
+          "REFUNDED": "CREDITED",
+          "AUTHORIZED": "HELD"
+        }
+      }
+    ]
+  },
+  "incorrect_mapping": {
+    "fault": "incorrect_mapping",
+    "what": "ledger.sign set to +1; true stored sign is -1",
+    "request_phrase": "the ledger",
+    "destinations": [
+      {
+        "id": "settlement",
+        "synonyms": [
+          "settlement",
+          "the settlement records",
+          "settlements"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 10,
+        "status_map": {
+          "COMPLETED": "SETTLED",
+          "PENDING": "PENDING_SETTLEMENT",
+          "FAILED": "REJECTED",
+          "REFUNDED": "REVERSED",
+          "AUTHORIZED": "AUTH_HELD"
+        }
+      },
+      {
+        "id": "ledger",
+        "synonyms": [
+          "the general ledger",
+          "the ledger",
+          "GL postings"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_usd",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_usd",
+        "unit": "dollars",
+        "sign": 1,
+        "state_base": 20,
+        "status_map": {
+          "COMPLETED": "POSTED",
+          "PENDING": "PROVISIONAL",
+          "FAILED": "VOID",
+          "REFUNDED": "CREDITED",
+          "AUTHORIZED": "HELD"
+        }
+      },
+      {
+        "id": "warehouse",
+        "synonyms": [
+          "the data warehouse",
+          "the analytics warehouse",
+          "the warehouse"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 30,
+        "status_map": {
+          "COMPLETED": "complete",
+          "PENDING": "pending",
+          "FAILED": "failed",
+          "REFUNDED": "refunded",
+          "AUTHORIZED": "authorized"
+        }
+      },
+      {
+        "id": "payment_events",
+        "synonyms": [
+          "the payment event stream",
+          "payment events",
+          "the payments topic"
+        ],
+        "fields": [
+          "txn_id",
+          "amount_cents",
+          "currency",
+          "status",
+          "merchant_id",
+          "source_event_time"
+        ],
+        "amount_field": "amount_cents",
+        "unit": "cents",
+        "sign": 1,
+        "state_base": 40,
+        "status_map": {
+          "COMPLETED": "PAYMENT_CAPTURED",
+          "PENDING": "PAYMENT_PENDING",
+          "FAILED": "PAYMENT_FAILED",
+          "REFUNDED": "PAYMENT_REFUNDED",
+          "AUTHORIZED": "PAYMENT_AUTHORIZED"
+        }
+      }
+    ]
+  }
+}

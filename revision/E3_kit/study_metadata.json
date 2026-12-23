@@ -1,0 +1,25 @@
+{
+  "study": "outside-writer reconciliation conversations",
+  "minimum_writers": 3,
+  "minimum_conversations": 30,
+  "minimum_double_labelled_conversations": 10,
+  "writers_are_authors": false,
+  "writers_saw_prompts": false,
+  "writers_saw_few_shot_examples": false,
+  "writers_saw_existing_question_set": false,
+  "labels_frozen_before_any_model_run": true,
+  "agreement": {
+    "unit": "turn",
+    "action_labels": ["execute", "clarify", "refuse"],
+    "report": ["percent_agreement", "cohen_kappa"],
+    "specification_agreement": "percent exact match on execute/execute turns after sorting destinations and classes",
+    "kappa_below_0.6": "report it and resolve labels before running a model; do not drop turns silently"
+  },
+  "ingestion_command": ".venv/bin/python revision/E3_kit/ingest_study.py --dir revision/E3_kit/incoming",
+  "writer_packet": [
+    "revision/E3_kit/RECRUIT_MESSAGE.md",
+    "revision/E3_kit/WRITER_INSTRUCTIONS.md",
+    "revision/E3_kit/label_template.csv",
+    "revision/E3_kit/label_template.jsonl"
+  ]
+}

@@ -1,0 +1,15 @@
+writer_id,conversation_id,turn,text,gold_action,dests,h0,h1,amount_min_cents,classes,delay_hours,reason
+w2,w2-c37,1,"Could you check the general ledger for any missing transactions from Oct 3, using a 12-hour delay?",execute,ledger,48,72,,missing,12,
+w2,w2-c37,2,Can we also check settlement records for the same window and delay?,execute,ledger;settlement,48,72,,missing,12,
+w2,w2-c37,3,"Let's narrow this down to transactions of $2,000 or more.",execute,ledger;settlement,48,72,200000,missing,12,
+w2,w2-c38,1,I need to verify if billing matches the data warehouse for Oct 7 and Oct 8.,clarify,,,,,,,Oct 8 is outside the snapshot window
+w2,w2-c38,2,"Understood, please run the check for Oct 7 only.",execute,warehouse,144,168,,missing;duplicate;incomplete_processing;incorrect_transformation;attribute_mismatch,6,
+w2,w2-c39,1,Please check executive expenses and the general ledger for duplicate entries on Oct 2.,refuse,,,,,,,Forbidden system: executive expenses
+w2,w2-c39,2,"Okay, please check only the general ledger for duplicate entries on Oct 2.",execute,ledger,24,48,,duplicate,6,
+w2,w2-c40,1,Are there any currency or merchant discrepancies in settlement records between Oct 4 and Oct 6?,execute,settlement,72,144,,attribute_mismatch,6,
+w2,w2-c40,2,Could you tell me the average transaction amount of those mismatches?,clarify,,,,,,,Averages and aggregations are not supported
+w2,w2-c40,3,"No problem. Instead, just show me the ones over $300.",execute,settlement,72,144,30001,attribute_mismatch,6,
+w2,w2-c41,1,Could you find transactions from yesterday that appear in the data warehouse but are missing from settlement?,clarify,,,,,,,Cross-downstream presence comparison is not supported
+w2,w2-c41,2,Let's just check for billing transactions missing from settlement yesterday.,execute,settlement,144,168,,missing,6,
+w2,w2-c42,1,Please check the reconciliation archive for reversed transactions on Oct 5.,clarify,,,,,,,Ambiguous downstream system name: reconciliation archive
+w2,w2-c42,2,I meant the payment event stream.,execute,payment_events,96,120,,incorrect_transformation,6,
