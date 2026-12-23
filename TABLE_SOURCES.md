@@ -42,3 +42,5 @@ Every sha256 is of the file bytes. Historical tables in the manuscript were audi
 | `results/h1_human_qwen.jsonl` | `cc81680699d7418839a1d8b56052d6af31ed072632dab9ae7c54c46421b02078` | Table 17 author-written suite. Not the structured-output rescore. |
 
 E3 outside-writer results are `revision/E3_kit/incoming_results/E3_RESULTS.md`, scored from `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl`. Table 19 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 18.
+| `revision/IVM/ivm_local.jsonl` | `0c757e5d6fef6e018c91ac18bf4f5eb39b80ff720b45d48aff44e132daf6015c` | Table 26, local partition-level incremental view. |
+| `revision/IVM/IVM_RESULTS.md` | `3626fc030d3a9f9d5dd4de0262cd563257430cb42ee9ac6cedb45eab0808d6bf` | Table 26 summary. |

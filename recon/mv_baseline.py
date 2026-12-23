@@ -83,6 +83,93 @@ class MaterializedViewFullRefresh(S.System):
         )
 
 
+class IncrementalMaterializedView(S.System):
+    """Partition-level incremental view.
+
+    A refinement on an unchanged snapshot filters the stored residue, the same
+    answer a full-refresh view gives. Any other turn recomputes only the
+    partitions whose billing or destination version changed. A delay-bound
+    change recomputes partitions that are not closed under both the old bound
+    and the new bound, because waiting versus missing depends on the bound.
+    Partitions older than both bounds are reused when their versions match.
+    """
+
+    name = "ivm_partition"
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.cache = S._PartitionCache()
+        self.spec = None
+        self.res = None
+        self.T = None
+        self.token = None
+        self.bound = None
+        self.ready = False
+
+    def _token(self, spec):
+        p0, p1 = (int(x) for x in spec.pid_range())
+        return S.snapshot_token(spec.dests, p0, p1)
+
+    def turn(self, spec, ctx):
+        if not S.hour_aligned(spec):
+            return E._empty_residue(), zero_acct(), dict(
+                strategy="unsupported", maintenance="unsupported", reason="non-hour-aligned boundary",
+            )
+        token_ok = (
+            self.ready and self.token is not None and self.spec is not None
+            and self._token(self.spec) == self.token
+        )
+        if token_ok and self.T == ctx.T and self.bound == spec.bound and S.is_refinement(spec, self.spec):
+            kept = S.apply_spec_filter(self.res, spec, ctx.dest_index)
+            self.spec, self.res = spec, kept
+            self.token = self._token(spec)
+            return kept, zero_acct(), dict(strategy="filter_incremental_view", maintenance="follow_up")
+
+        p0, p1 = spec.pid_range()
+        src = E.STORES["billing"]
+        sv = src.version
+        bound_changed = self.bound is not None and self.bound != spec.bound
+        old_lim = S._closed_pid_limit(ctx.T, self.bound) if self.bound is not None else None
+        new_lim = S._closed_pid_limit(ctx.T, spec.bound)
+        tasks, parts, reused = [], [], 0
+        for d in spec.dests:
+            dv = E.STORES[d].version
+            stale = []
+            for p in range(p0, p1):
+                cached = self.cache.get(d, p, sv[p], dv[p])
+                closed_both = (
+                    not bound_changed
+                    or (old_lim is not None and p < old_lim and p < new_lim)
+                )
+                if cached is not None and closed_both and self.T == ctx.T:
+                    reused += 1
+                    parts.append(cached)
+                else:
+                    stale.append(p)
+            P = dict(T=ctx.T, bound=spec.bound, pushdown=True, amount_min=spec.amount_min)
+            n_ch = max(1, ctx.chunks // max(1, len(spec.dests)))
+            for a, b in E.contiguous_runs(stale):
+                for x, y in E.split_ranges(a, b, n_ch):
+                    tasks.append(("record", ctx.dest_index[d], d, x, y, P))
+        res = ctx.run(tasks)
+        for t, x in zip(tasks, res):
+            self.cache.put_range(t[2], x["p0"], x["p1"], x["residue"], sv, E.STORES[t[2]].version)
+            parts.append(x["residue"])
+        residue = S.apply_spec_filter(E.concat_residues(parts), spec, ctx.dest_index)
+        initial = not self.ready
+        self.spec, self.res, self.T = spec, residue, ctx.T
+        self.token = self._token(spec)
+        self.bound = spec.bound
+        self.ready = True
+        return residue, S._sum_acct(res, dict(reused_partitions=reused)), dict(
+            strategy="initial_incremental_view" if initial else "incremental_partition_refresh",
+            maintenance="initial" if initial else "refresh",
+            reused_partitions=reused,
+        )
+
+
 class AlwaysRerun(S.System):
     """Ablation: rerun the record-level comparison on every turn."""
 

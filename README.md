@@ -15,7 +15,7 @@ generated SQLite and Parquet inputs. Those inputs are rebuilt with
 | `run_e1.py` | `1001a1b4ee4d47a97cbdb19ff739342ed255997e285b6e67d939187e1b0c3884` |
 | `nl/structured.py` | `b52c1fbcd6b102263d411db272d33c4ced075f1f3894a0cfd7dd9fd371ab9dec` |
 | `e8_copy_results.sh` | `f7d6da200a41e6c1cb841daa3ba4a009cdf5de4e4eed532ed04708821f7b5e36` |
-| `spark_recon.py` alone | `2fc8aea2487717585992dd1ece8830d10a26c4c11f29f10198d8f52f746d28d4` |
+| `spark_recon.py` alone (includes the later digest-accounting fix) | `55fb08d37f2c33504c764fc55cb60d2193f65fec5ad351efb6f42573dbd4f26d` |
 | `revision/E2/e2.jsonl` | `f34041fa00f0d7949aea207f5169380c9781b254bd8eaf9e8c361656adefb550` |
 
 `code_sha256` is the value stored in the three 10M completion files
@@ -31,6 +31,18 @@ relative paths, and the default GCP project id in
 result row was changed. Because of these replacements, `run_e1.py`,
 `e8_copy_results.sh`, and `revision/E2/e2.jsonl` no longer have the
 bytes they had when the runs were recorded.
+
+Tables 23 and 24 report Spark `input_bytes`, `input_records`, and
+`shuffle_read_bytes` from the three recorded 10M JSONL files.
+`spark_recon.py` in this repository now charges the Parquet rows read by
+`digest_compare`. That edit is for future runs; the recorded JSONL files
+were not regenerated, so `code_sha256` recomputed on this tree differs
+from the value recorded by those runs.
+
+The local partition-level incremental materialized-view baseline
+(Table 26) is in `revision/IVM/`: `run_ivm.py`, the recorded result
+`ivm_local.jsonl`, and the summary `IVM_RESULTS.md`. The baseline class
+is `IncrementalMaterializedView` in `recon/mv_baseline.py`.
 
 ## Verify hashes
 
@@ -98,7 +110,7 @@ sys.exit(1 if bad else 0)
 PY
 ```
 
-Expected: `36 files, 0 mismatches`.
+Expected: `38 files, 0 mismatches`.
 
 ## How to read a result row
 
@@ -240,7 +252,7 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | --- | ---: | --- |
 | `.gitignore` | 164 | `de317a8fa831e9feb89c63aee5e53f62c40b581743330bf832c8ce07f0330279` |
 | `LICENSE` | 1093 | `4e876fe94eb5d8d08d7b4b2edda60801798084badfd29f78c1cd92b48de86f18` |
-| `TABLE_SOURCES.md` | 5941 | `09da323ee1822dfe56ff3632fcc8295d7ac1f0b0378b66125426b1060bdf0fee` |
+| `TABLE_SOURCES.md` | 6220 | `8c001c272fac3b9ac80563a629002e6fae032e8d6e384be6700627cedd998197` |
 | `generated/e1_qwen_table.tex` | 2261 | `999dda07627545e6b6805dca852e5e8ca28f9c500b1f6c9a7b3c95725b8be497` |
 | `generated/e1_table.tex` | 1223 | `0a7353d03d5a0210510a8a95fda29b9efba27483c4bfdd3c71e7864ff6872e79` |
 | `generated/e2_table.tex` | 1672 | `36aa6f1e85728ca6e0c3158bed1cae610ddd30b480637d456d28c62f7cc3fa21` |
@@ -257,7 +269,7 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | `recon/engine.py` | 11098 | `221d2a15c854db4a9c90fdc9ef579b2c5213f879b8a932c0978df0cf6c654457` |
 | `recon/external.py` | 2882 | `f037a7efc242cc95c85edf676d6297e748eedf736f72e7b212f851a7fa9188a4` |
 | `recon/gen.py` | 12857 | `0398c078a817cd38fc4f29a85883d65713b0b14fd8658d7940bbec970320b3b8` |
-| `recon/mv_baseline.py` | 6501 | `1f9d68b5756477d2592b1d38b36103af23a1d958bd04ec2107878a2cd71b98f7` |
+| `recon/mv_baseline.py` | 10269 | `edb95bba91b35aa50bdfd941ef56cddf175b497be887da1381e9d5f861e1857f` |
 | `recon/scoring.py` | 4277 | `c3c99e77654ea4703ae50743ef3a8e8ea7065143325a840db11ee76e7c4c0e38` |
 | `recon/systems.py` | 17943 | `6333ab0c272653d3cbc125cf53f25a55c74addf47e38f2053869e94132f67b59` |
 | `regenerate_datasets.py` | 1202 | `0b83cf13f400ff4bddc155dfd1d9820183e7803b9f94b68351a94e01199be287` |
@@ -341,6 +353,9 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | `revision/E4/catalog_faults.json` | 11921 | `e9bce3ba48e0eb685a462194cfd21ee1cd1870ed8d05a513e67a1cec4b62a8cc` |
 | `revision/E4/e4.jsonl` | 4631 | `51650f87766e3f27477b31c2aebc225098aa158b974e94510eccb2392631d285` |
 | `revision/E6_E7_results.md` | 16755 | `9c644a81a8c1e404a4f3d1b419e034e3c50a40987a4034e0b99b67b3c5d955b7` |
+| `revision/IVM/IVM_RESULTS.md` | 2320 | `3626fc030d3a9f9d5dd4de0262cd563257430cb42ee9ac6cedb45eab0808d6bf` |
+| `revision/IVM/ivm_local.jsonl` | 31608 | `0c757e5d6fef6e018c91ac18bf4f5eb39b80ff720b45d48aff44e132daf6015c` |
+| `revision/IVM/run_ivm.py` | 6767 | `304253498bcec240992f63176223584ef6e8ac74df140a7c80059ec42c61b770` |
 | `revision/infra/E8_INFRA_SPEC.md` | 30134 | `159d11ae143e7218dcbb851b249577462769dad268925a3bc9d45e28517560c9` |
 | `revision/infra/e8_bundle_gate.sh` | 2163 | `89204aa6ae74fb6e9636ee8481c06ba5247694bd1d58d087253c004b86a8fc8f` |
 | `revision/infra/e8_cli_check.sh` | 3110 | `32ef2faccf71a7fb1d7b3ff138c8f9f6311d7bf9aa619c2ab8faea1d7864f79b` |
@@ -394,7 +409,7 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | `run_h4_robust.py` | 4955 | `65712aade94db6c4192199554decd2fed086347e338b6f9f55e520fa526422d7` |
 | `run_perf.py` | 7312 | `8ffe85a3e4e496181815ee50767180aff0d8a357cfafc10ebd435585ad02868b` |
 | `spark_e2.py` | 8192 | `ab6aefd616b565a48c407b154aff74c564e20c51b19f6d82f7f2a79e8a5c83d2` |
-| `spark_recon.py` | 76351 | `2fc8aea2487717585992dd1ece8830d10a26c4c11f29f10198d8f52f746d28d4` |
+| `spark_recon.py` | 76894 | `55fb08d37f2c33504c764fc55cb60d2193f65fec5ad351efb6f42573dbd4f26d` |
 | `tests/conftest.py` | 359 | `8cff19cf985f661e8c834cab05227a917cacdbcdca7a227554496be99d7dbc44` |
 | `tests/fixtures/__init__.py` | 45 | `d13782098112226e6240eb1d8253070ea89aa3ff867e6182f17da2161e777fe4` |
 | `tests/fixtures/world.py` | 5169 | `4bc97ab8a264f27aa0c4bfa6fbadd269fd05bd1aa277724da6ad0b58ff50ac8e` |

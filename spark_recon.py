@@ -417,9 +417,17 @@ def digest_compare(spark, sp, dp, tf, hours, T, bound, counts, pids=None, timers
     d = dst_df(spark, dp, tf, hours, pids).join(F.broadcast(meta), "pid")
     s, d = s.persist(), d.persist()
     t_read = time.perf_counter()
-    s.count()
-    d.count()
+    ns, nd = int(s.count()), int(d.count())
+    ne = int(s.where(F.col("completed")).count())
     timers["read_s"] = timers.get("read_s", 0.0) + (time.perf_counter() - t_read)
+    # Future runs charge the Parquet rows this digest pass reads. The recorded
+    # 3-seed cloud JSONLs are preserved verbatim; the paper tables report the
+    # Spark input_bytes, input_records, and shuffle_read_bytes already stored
+    # in those files, not this harness account.
+    timers["rows_scanned"] = timers.get("rows_scanned", 0) + ns + nd
+    timers["bytes"] = timers.get("bytes", 0) + (
+        ne * E.SRC_REC_W + (ns - ne) * E.SRC_KEY_W + nd * E.DST_REC_W
+    )
     raw_s, raw_d = s, d
     s = raw_s.withColumn("bucket", F.pmod(F.xxhash64("txn_id", F.lit(12345)), F.col("b"))) \
          .withColumn("h", _tuple_hash([F.col("txn_id"), F.col("cents"), F.col("currency"), F.col("state").cast("long"), F.col("merchant").cast("long")]))
