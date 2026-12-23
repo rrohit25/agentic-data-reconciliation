@@ -340,7 +340,7 @@ def summarize(path, md_path):
     lines.append("Run from `.`.")
     lines.append("")
     lines.append("```")
-    py = os.path.join(ROOT, ".venv", "bin", "python")
+    py = ".venv/bin/python"
     if runs:
         for r in runs:
             argv = r["argv"]

@@ -63,7 +63,7 @@ Do not present the 1,500-token qwen3 slot-filling collapse as evidence that slot
 ## Commands
 
 ```bash
-cd /Users/rohit/Desktop/reconciliation-experiments
+cd <REPO_ROOT>
 export PYTHONPATH=.
 export LLM_NO_THINK=1
 .venv/bin/python run_e1.py --suite human --model qwen3:30b-a3b --shots 0 --max-tokens 4096 --arm cap4096_json --json-both --ids h51,h52,h53

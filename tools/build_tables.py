@@ -44,7 +44,8 @@ APPROVED = [
     "revision/infra/runs/e8_10m_s8/results/e8_10m_s8/e8_e8_10m_s8_seed8.completion.json",
     "revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.jsonl",
     "revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.completion.json",
-    "revision/review/CODE_REVIEW.md",
+    "revision/E3_kit/incoming_results/E3_RESULTS.md",
+    "revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl",
     "results/perf.jsonl",
     "results/spark.jsonl",
     "results/spark_gcp.jsonl",
@@ -303,7 +304,7 @@ def build():
     lines = [
         "# Table sources",
         "",
-        "Every sha256 is of the file bytes. Historical tables in the manuscript were audited against the `results/` JSONL and were not regenerated here. The revision tables are emitted by `ieee_access_latex/tools/build_tables.py` into `ieee_access_latex/generated/revision_tables.tex`.",
+        "Every sha256 is of the file bytes. Historical tables in the manuscript were audited against the `results/` JSONL and were not regenerated here. The revision tables are emitted by `tools/build_tables.py` into `generated/revision_tables.tex`.",
         "",
         "| File | sha256 | Used for |",
         "| --- | --- | --- |",
@@ -313,7 +314,7 @@ def build():
         note = HISTORICAL_NOTE.get(rel, "Revision table input.")
         lines.append(f"| `{rel}` | `{sha256(path)}` | {note} |")
     lines.append("")
-    lines.append("E3 has no result file and stays pending. Table 19 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 18.")
+    lines.append("E3 outside-writer results are `revision/E3_kit/incoming_results/E3_RESULTS.md`, scored from `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl`. Table 19 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 18.")
     lines.append("")
     SOURCES_MD.write_text("\n".join(lines))
     print(f"wrote {OUT_DIR / 'revision_tables.tex'}")

@@ -670,7 +670,7 @@ def write_suite_report(path, suite_name, rows, wall_s, extra=""):
     lines.append("## Rerun")
     lines.append("")
     lines.append("```bash")
-    lines.append("cd /Users/rohit/Desktop/reconciliation-experiments")
+    lines.append("cd <REPO_ROOT>")
     lines.append("export PYTHONPATH=.")
     for model, shots in sorted(grouped, key=lambda k: (str(k[0]), k[1])):
         lines.append(f".venv/bin/python run_e1.py --suite {suite_name} --model {model} --shots {shots}")
@@ -862,7 +862,7 @@ def write_results_index(wall_s):
     lines.append("## Rerun")
     lines.append("")
     lines.append("```bash")
-    lines.append("cd /Users/rohit/Desktop/reconciliation-experiments")
+    lines.append("cd <REPO_ROOT>")
     lines.append("export PYTHONPATH=.")
     lines.append(".venv/bin/python run_e1.py --rescore")
     lines.append(".venv/bin/python run_e1.py --freeze")

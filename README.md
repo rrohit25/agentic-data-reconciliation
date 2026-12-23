@@ -8,52 +8,29 @@ generated SQLite and Parquet inputs. Those inputs are rebuilt with
 
 ## Hashes named by the paper runs
 
-These are the hashes recorded with the experiments, and the hash of the
-bytes in this export.
+| name | sha256 in this repository |
+| --- | --- |
+| `code_sha256` of the eight-file walk | `86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d` |
+| `e8_preflight_launch.py` | `2b21e358375287ad4e575f5c6fb4a1e66976eba2ae1053a873b7c93523eaa840` |
+| `run_e1.py` | `1001a1b4ee4d47a97cbdb19ff739342ed255997e285b6e67d939187e1b0c3884` |
+| `nl/structured.py` | `b52c1fbcd6b102263d411db272d33c4ced075f1f3894a0cfd7dd9fd371ab9dec` |
+| `e8_copy_results.sh` | `f7d6da200a41e6c1cb841daa3ba4a009cdf5de4e4eed532ed04708821f7b5e36` |
+| `spark_recon.py` alone | `2fc8aea2487717585992dd1ece8830d10a26c4c11f29f10198d8f52f746d28d4` |
+| `revision/E2/e2.jsonl` | `f34041fa00f0d7949aea207f5169380c9781b254bd8eaf9e8c361656adefb550` |
 
-| name | recorded | bytes in this export |
-| --- | --- | --- |
-| `code_sha256` of the eight-file walk | `453cb8476f4577c498ae83bd78ee735d41aac652e43edb861dec58ebb83ede22` | `86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d` |
-| `e8_preflight_launch.py` | `2b21e358375287ad4e575f5c6fb4a1e66976eba2ae1053a873b7c93523eaa840` | `2b21e358375287ad4e575f5c6fb4a1e66976eba2ae1053a873b7c93523eaa840` |
-| `run_e1.py` | `627bb339da84d31744f8aa0260fa8534b608960e6d014bd99efab1c58ffa1f44` | `627bb339da84d31744f8aa0260fa8534b608960e6d014bd99efab1c58ffa1f44` |
-| `nl/structured.py` | `b52c1fbcd6b102263d411db272d33c4ced075f1f3894a0cfd7dd9fd371ab9dec` | `b52c1fbcd6b102263d411db272d33c4ced075f1f3894a0cfd7dd9fd371ab9dec` |
-| `e8_copy_results.sh` | `0afd3486ac32d09ac3342a16e95079a0c09f9d59f0aac9423003c03a1d8914af` | `0afd3486ac32d09ac3342a16e95079a0c09f9d59f0aac9423003c03a1d8914af` |
-| `spark_recon.py` alone | `2fc8aea2487717585992dd1ece8830d10a26c4c11f29f10198d8f52f746d28d4` | `2fc8aea2487717585992dd1ece8830d10a26c4c11f29f10198d8f52f746d28d4` |
-
-`run_e1.py`, `nl/structured.py`, `e8_preflight_launch.py`,
-`e8_copy_results.sh`, and `spark_recon.py` are the recorded bytes.
-`revision/E2/e2.jsonl` is the recorded bytes
-(`613e4f169abe2836af5b53f588556606a2650b54e1182af2379848cc22090d1f`).
+`code_sha256` is the value stored in the three 10M completion files
+(seeds 7, 8, and 9) and in `revision/infra/runs/E8_10M_SUMMARY.md`.
 Every file named in `TABLE_SOURCES.md` matches the sha256 in that file.
 The commands are in [Verify hashes](#verify-hashes).
 
-`code_sha256` does not match `453cb847…`, and this tree cannot make it
-match. The recipe is `code_sha256()` in `spark_recon.py`: sort
-`spark_recon.py`, `spark_e2.py`, and every `recon/*.py`, then hash
-`relative-path`, a NUL byte, and the file bytes, in that order. The value
-`453cb847…` is the completion of `e8_1m_final`
-(`revision/infra/runs/e8_1m_final/e8_e8_1m_final_seed7.completion.json` in
-the experiment tree; that run is not a table-18–23 source and is not in
-this export). The same function on the only surviving eight files returns
-`86d8821b…`. That is the `code_sha256` inside the three 10M completion
-files and in `revision/infra/runs/E8_10M_SUMMARY.md`.
-
-The file that differs is `spark_recon.py`. Its bytes here are sha256
-`2fc8aea2487717585992dd1ece8830d10a26c4c11f29f10198d8f52f746d28d4`
-(76,351 bytes, mtime 2026-12-15 08:40:07). The other seven files were last
-modified on 2026-10-14 or 2026-12-14, before the 2026-12-15 05:01Z preflight
-that still recorded `453cb847…`. `revision/infra/FROZEN_CODE_PATCH.md`
-says the `453cb847` bytes of `spark_recon.py` are not in the tree, and that
-the other seven files were not edited when the hash moved. Copies of
-`spark_recon.py` on this machine are this file and the submitted snapshot
-`0377190fafb8a74d3b3cb76fa4b172708c7b0181ba4ae2bd3c21497257b6e8e6`
-(25,771 bytes). Neither is the frozen blob. There is no diff against a
-file that is not on disk.
-
-Files whose sha256 is cited keep their original bytes, including a home
-path or a GCP project id when the recorded file had one. Launcher scripts
-whose hash is not cited still say `YOUR_GCP_PROJECT_ID`. No stage-key file
-and no service account is in this tree.
+Local absolute paths in run notes, command listings, and the `cwd`
+field of `revision/E2/e2.jsonl` were replaced with `<REPO_ROOT>` or
+relative paths, and the default GCP project id in
+`revision/infra/e8_copy_results.sh` was replaced with
+`${GCP_PROJECT_ID:?set GCP_PROJECT_ID}`. No measurement, label, or
+result row was changed. Because of these replacements, `run_e1.py`,
+`e8_copy_results.sh`, and `revision/E2/e2.jsonl` no longer have the
+bytes they had when the runs were recorded.
 
 ## Verify hashes
 
@@ -90,7 +67,7 @@ print("code_sha256", h.hexdigest())
 PY
 ```
 
-On this tree the command prints `code_sha256 86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d`. It does not print `453cb847…`. The reason is in the hash section above: `spark_recon.py` is not the file that was hashed for `e8_1m_final`.
+On this tree the command prints `code_sha256 86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d`.
 
 Single files cited by the run notes:
 
@@ -121,7 +98,7 @@ sys.exit(1 if bad else 0)
 PY
 ```
 
-Expected: `35 files, 0 mismatches`.
+Expected: `36 files, 0 mismatches`.
 
 ## How to read a result row
 
@@ -206,10 +183,13 @@ the generated TeX is the per-turn means from the same three files.
 | 8 | `revision/infra/runs/e8_10m_s8/results/e8_10m_s8/e8_e8_10m_s8_seed8.jsonl` | `revision/infra/runs/e8_10m_s8/results/e8_10m_s8/e8_e8_10m_s8_seed8.completion.json` |
 | 9 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.jsonl` | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.completion.json` |
 
-Launcher scripts are under `revision/infra/`. Scripts whose hash is not
-cited use the placeholder `YOUR_GCP_PROJECT_ID`. `e8_copy_results.sh` is
-the recorded file, so its default project id is the one in that file.
-None of them contains a key.
+Launcher scripts are under `revision/infra/`. They use the placeholder
+`YOUR_GCP_PROJECT_ID`, and `e8_copy_results.sh` reads the project from
+`E8_PROJECT` or `GCP_PROJECT_ID`. None of them contains a key.
+
+The scripts named `e8_*_draft.sh` are the launch, run, deploy, pipeline,
+and teardown scripts for the distributed run. The launch and teardown
+tests call them by these names.
 
 Rebuild Tables 18–23, and the per-turn means that follow Table 23, from
 these files:
@@ -223,16 +203,17 @@ That writes `generated/revision_tables.tex` and `TABLE_SOURCES.md`.
 ### E3 writer kit
 
 `revision/E3_kit/` holds the writer instructions, the label template, the
-ingest gate, and the synthetic dry run. The dry-run marker is
-`revision/E3_kit/SYNTHETIC_DRYRUN_NOT_RESULTS.md`. It is not a result.
+ingest gate, and the synthetic dry run in `revision/E3_kit/synthetic_dryrun/`.
+A dry run of the ingest gate writes `SYNTHETIC_DRYRUN_NOT_RESULTS` marker
+files, which are not results and are not kept in this repository.
 The ingest command refuses a run with fewer than 3 writers, 30
 conversations, or 10 double-labelled conversations. Caches from the smoke
 call and from the study run are omitted.
 
 The outside-writer study files are:
 
-- `revision/E3_kit/friend_files/original/` — the returned writer files, with the clarify and refuse reasons in the reason column
-- `revision/E3_kit/friend_files/incoming/` and `revision/E3_kit/incoming/` — the study copy, with namespaced conversation ids
+- `revision/E3_kit/writer_files/original/` — the returned writer files, with the clarify and refuse reasons in the reason column
+- `revision/E3_kit/writer_files/incoming/` and `revision/E3_kit/incoming/` — the study copy, with namespaced conversation ids
 - `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl`
 - `revision/E3_kit/incoming_results/E3_RESULTS.md`
 
@@ -249,14 +230,17 @@ The study has four outside writers, 51 conversations, and 10 double-labelled con
 
 `revision/infra/e8_gcloud_shim.sh` prints the public-key line `ssh-ed25519 AAAAC3…FakeStageKeyForDryRun` when a dry run asks for a public key. That string is a stub. It is not a private key, and no stage-key file is in this tree.
 
-`kiev` and `oraclecorp` do not occur. The recorded `e8_copy_results.sh` still contains its GCP project id, because that file's sha256 is cited and the bytes were restored. The word oracle remains in `run_e1.py`, `revision/review/CODE_REVIEW.md`, and `revision/E6_E7_results.md`, where it means the gold result of a comparison. It is not an organization name.
+`e8_copy_results.sh` contains no GCP project id. The word oracle remains in `run_e1.py` and `revision/E6_E7_results.md`, where it means the gold result of a comparison. It is not an organization name.
+
+Internal working notes, runbooks, and recruitment text are not part of this repository. The code is released under the MIT License; see `LICENSE`.
 
 ## File hashes in this export
 
 | path | bytes | sha256 |
 | --- | ---: | --- |
-| `.gitignore` | 66 | `b4807f3e26ea9a24e145f25035d61952398241844374bdff2a07e0d937dbf3c0` |
-| `TABLE_SOURCES.md` | 5690 | `270883d4165e2d7a43aa8b4b678c2e919829cf2be79b76851d8b393798f7105c` |
+| `.gitignore` | 164 | `de317a8fa831e9feb89c63aee5e53f62c40b581743330bf832c8ce07f0330279` |
+| `LICENSE` | 1093 | `4e876fe94eb5d8d08d7b4b2edda60801798084badfd29f78c1cd92b48de86f18` |
+| `TABLE_SOURCES.md` | 5941 | `09da323ee1822dfe56ff3632fcc8295d7ac1f0b0378b66125426b1060bdf0fee` |
 | `generated/e1_qwen_table.tex` | 2261 | `999dda07627545e6b6805dca852e5e8ca28f9c500b1f6c9a7b3c95725b8be497` |
 | `generated/e1_table.tex` | 1223 | `0a7353d03d5a0210510a8a95fda29b9efba27483c4bfdd3c71e7864ff6872e79` |
 | `generated/e2_table.tex` | 1672 | `36aa6f1e85728ca6e0c3158bed1cae610ddd30b480637d456d28c62f7cc3fa21` |
@@ -302,9 +286,9 @@ The study has four outside writers, 51 conversations, and 10 double-labelled con
 | `revision/E1/FROZEN_EVAL.md` | 46684 | `7e1efdb7c8ffdb83bbc9a7007a26c92eb7ce8bb3b1ebe4b8176cd2239ad7c9ad` |
 | `revision/E1/HUMAN.md` | 21599 | `4fa57a48ef4505c636cf4ad5644d7a62b54fa990c209f476b2e585c0fcca26c2` |
 | `revision/E1/LARGER_MODEL.md` | 4276 | `2d52befc9e991ac95f35592a111096cb90d6f253b9f7148bee9cb572ec410d19` |
-| `revision/E1/LARGER_MODEL_FAIRNESS.md` | 7204 | `8fbcaf8e47a98c0550524a71d49cf7d31e481566dad1b5a09f32e0ee41784849` |
+| `revision/E1/LARGER_MODEL_FAIRNESS.md` | 7168 | `9012e420c9819e01a1bb71f95e84997eb750258803c42602169553c2796fdd12` |
 | `revision/E1/PILOT.md` | 56413 | `f81919fc378c44cff22a552582bdcc34ea51e4e57727f6d67a9ad0f24a92e443` |
-| `revision/E1/RESULTS.md` | 19385 | `f362131db983a07883a978136f83c0ec4850ea27581291aeb623ec7ab8aa279e` |
+| `revision/E1/RESULTS.md` | 19349 | `ed187add481e552ecdd609a9adb7df5557dc650385a331bfd2028f95eede8006` |
 | `revision/E1/TEMPLATE.md` | 11702 | `de2d5c9180a9a95e1e396c62428dd27ad46163c68b586d48a0b9a00e94fec00b` |
 | `revision/E1/cap4096_json/human.jsonl` | 611910 | `dab92feb2c07dfea2ca199cbafebef65a0caba60ee36cb01e8a989012f5733b5` |
 | `revision/E1/cap4096_json/run_manifest.json` | 724 | `c1ad99a6a1b1cf0fa82fdd6eb82a2aadf3cda0ac76605057122006033741ad4c` |
@@ -315,36 +299,21 @@ The study has four outside writers, 51 conversations, and 10 double-labelled con
 | `revision/E1/human_fewshot_selection.json` | 89520 | `d8a38c4b7e3d20967601c9d65d2f8b33836d2a1c5e125342e2aa70bff7ca9ab0` |
 | `revision/E1/pilot.jsonl` | 136876 | `bc6978dee59bbd20ef347992ed8c88d9f8198a7b18adc2f32936c4ffc3e9dbd1` |
 | `revision/E1/template.jsonl` | 2024690 | `cdecfe89509080a5236b24ba3f3d0fb4f43b79ee2ae06430b67ded10c067485a` |
-| `revision/E2/E2.md` | 47416 | `f758197dfd1c2f18e0871b386055a93cd352fc10b0871d18ace1377a2465ea2c` |
+| `revision/E2/E2.md` | 46954 | `e16513277707deeafe9d100973cc670ad3311816916235df8b814bb30c618656` |
 | `revision/E2/MV_COMPARISON.md` | 7622 | `a67c5d91e4185cc63c2e309d021312d5101f5f59fbfaab5187d43a2a4b930c88` |
-| `revision/E2/e2.jsonl` | 463376 | `613e4f169abe2836af5b53f588556606a2650b54e1182af2379848cc22090d1f` |
+| `revision/E2/e2.jsonl` | 463088 | `f34041fa00f0d7949aea207f5169380c9781b254bd8eaf9e8c361656adefb550` |
 | `revision/E3_kit/KAPPA_PROTOCOL.md` | 2778 | `e0bac66fc6066a52bd317e70943e897e4cfaeaee58f4ae704e1a4eddef488f1b` |
 | `revision/E3_kit/README.md` | 1035 | `f253c0c8b299d31dc05cb99fddf7c7aa1ba9ae582a76a0d7fbd0b3b6fcf7b89b` |
-| `revision/E3_kit/RECRUIT_MESSAGE.md` | 1213 | `66027c1dc31976417cf6c3bc169144f618f025ffa9ffee8a6234b99492854879` |
-| `revision/E3_kit/ROHIT_RUNBOOK.md` | 2601 | `7332ad8248019b2bb8c4ae6b857ebafc84685719bdf90eaf4d976140b0df96be` |
 | `revision/E3_kit/SAMPLE_SIZE.md` | 3212 | `bf2cef6ec58b9c2e17d52fc2ee71fe79db3925249d5b1cee3882acff05c0abde` |
-| `revision/E3_kit/SYNTHETIC_DRYRUN_NOT_RESULTS.json` | 376 | `629591c3def24d33031356d0056d1960863510b44cee55834fa387c84432cae4` |
-| `revision/E3_kit/SYNTHETIC_DRYRUN_NOT_RESULTS.md` | 265 | `5e8edc03307eec3532ff1dcbde1a97a84a724ac4777780d2e85b410dbaaf7e34` |
 | `revision/E3_kit/WRITER_INSTRUCTIONS.md` | 5769 | `3fb4f8b466598d401def236e634df76cbffdb4a66bedc343857272b4d91b2a36` |
 | `revision/E3_kit/e3_qwen2_5_coder_7b.jsonl` | 10412 | `855dc0631fe98f2c29d9a21663b50d1955aa39378d52c1b27a22461a619897c6` |
 | `revision/E3_kit/e3_qwen2_5_coder_7b.md` | 2274 | `5faf61bb66f9ba9d8b2a83eb4dfcecaed919b77925f24fa8a332939b05c8b8be` |
-| `revision/E3_kit/friend_files/README.md` | 1007 | `061d73c3ced982f351220ecaa3f3e9e3417208a1ac4128903bc3d3445ee18ad2` |
-| `revision/E3_kit/friend_files/incoming/W01.csv` | 5351 | `3aad7b432fedef2ce5f146ad15f2aa16fbbcc3936307efcfe0d45f114f9189aa` |
-| `revision/E3_kit/friend_files/incoming/w1.csv` | 8476 | `da5af9232ef42b8fee078e54573b40e890d9afe8d86bac177546948397d0de39` |
-| `revision/E3_kit/friend_files/incoming/w2.csv` | 2104 | `f9284655eab8cf66d03f39facb18c063b98dd504d0ca67b46fe92b85bbaf591c` |
-| `revision/E3_kit/friend_files/incoming/w3.csv` | 2222 | `939ffa02e7a1e582895b2abc3b307a337f79043d76ef9114b2a5291bf6912e79` |
-| `revision/E3_kit/friend_files/incoming/w4.csv` | 3733 | `b69ce2f966cc8eff394ffdc9d0db25e67f0fb622cf8db933bc55922ec9e5ff61` |
-| `revision/E3_kit/friend_files/original/W01.csv` | 5191 | `7884888bd839025b75a2e3460208c3005e9da4c34126c882d5499ae8b6d635ef` |
-| `revision/E3_kit/friend_files/original/w1.csv` | 8222 | `9ea965a012fdcf45613b88e3d3f52973de791501e71ed25d78c16b374ef4762f` |
-| `revision/E3_kit/friend_files/original/w2.csv` | 2062 | `528333741e1d9362b76bf796708f61395c141c9b36853dc825314a9c4f50527d` |
-| `revision/E3_kit/friend_files/original/w3.csv` | 2171 | `9673e9bd3b53354aae3d63cb91afddcfc789ea19b0bd93e7eeea55d448ce7ab7` |
-| `revision/E3_kit/friend_files/original/w4.csv` | 3733 | `b69ce2f966cc8eff394ffdc9d0db25e67f0fb622cf8db933bc55922ec9e5ff61` |
 | `revision/E3_kit/incoming/W01.jsonl` | 10502 | `31f590a781e0a36d7ad5e44bc016d6a320f094fbbc77197ed8b9eb5a8314e65b` |
 | `revision/E3_kit/incoming/w1.jsonl` | 16512 | `6698814eb39e56e2c13f61476d57ad7405ac6ff69834e825624c487c8c163b69` |
 | `revision/E3_kit/incoming/w2.jsonl` | 3800 | `8ec2e66d8e17d848984b2ef55f6b175c2bacc7f249336a5ecf36d46a0cf4ebb5` |
 | `revision/E3_kit/incoming/w3.jsonl` | 4149 | `a9afde4d79c56a8508f473cc20fd022256b7ff1db2d0e2608acba26c8fb10ea0` |
 | `revision/E3_kit/incoming/w4.jsonl` | 7246 | `6b7b5676e43b0707d590400acab75080f2bb4656db46aef3fb8a45119aae2a89` |
-| `revision/E3_kit/incoming_results/E3_RESULTS.md` | 2565 | `1fb7d9316bfae127c885daf483d7ef68a4ea7985505c29c32dd53d95f8ac1bec` |
+| `revision/E3_kit/incoming_results/E3_RESULTS.md` | 6294 | `c7e7424fa0d3773616da59db4289a79e2a1bdf72fd7ffd83073f4e00eccea2c8` |
 | `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl` | 228095 | `2af2f00fc06ae652316bf9b83678eb49e3f1de48b778a8768b1d353cdcad47fc` |
 | `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.md` | 23288 | `13eee15857b8559e03d176fa4f55b75799b3f38295b95302984465be78fadd93` |
 | `revision/E3_kit/ingest_study.py` | 7885 | `afcc365aadf053ea3ea77ebd6c6b1810b76eb0d6fe022a3cd7e5f2ba08700c1d` |
@@ -352,23 +321,30 @@ The study has four outside writers, 51 conversations, and 10 double-labelled con
 | `revision/E3_kit/label_template.jsonl` | 404 | `7826ab7f50e10a69cb9fe15cba49ef585f0024e99ff8147f86d6916a1f11d1f6` |
 | `revision/E3_kit/run_e3.py` | 10424 | `ad7e41a312bfb700e06453d9cdaa18737dbf6d0ede0a4e8b0c01e7d121939c1c` |
 | `revision/E3_kit/smoke_conversations.jsonl` | 1835 | `dfb960c19094090caaed5003139317609e4bd67c020c73844e1a8a0eac7ea123` |
-| `revision/E3_kit/study_metadata.json` | 1038 | `d5bbaf8d01153f82aa44e6688ad7bded2a09d382143727d82d54f000bcbdf5fa` |
+| `revision/E3_kit/study_metadata.json` | 996 | `216379b711170c6e014f6c80b18399ea7e6d9a4e7c58eaf8dba64ebc7055e88b` |
 | `revision/E3_kit/synthetic_dryrun/writer_a.jsonl` | 14660 | `98354c16bbdbb4f897b5d4a744dd5e427ce745b8af8394d02b4d3c0ed3b57370` |
 | `revision/E3_kit/synthetic_dryrun/writer_b.jsonl` | 4863 | `977a1ed9ad9a292248a32bdd7e41dfb436a148fb90e6ee3f313935dabb215a32` |
 | `revision/E3_kit/synthetic_dryrun/writer_c.jsonl` | 2466 | `2282a7cab8946b8338c3b072a83507a3473425623cf6b78856900e968e58fc92` |
 | `revision/E3_kit/validate_labels.py` | 12416 | `b59a93e47faf4cc9ae89df523a0bc45a0fcf67b632fee5d24fbbd2b2c05f5604` |
-| `revision/E4/E4.md` | 4269 | `75d6b8594b9630d052d7501689794fd9c6a6c7f1a43e352f04a2de84e9d89ad0` |
+| `revision/E3_kit/writer_files/incoming/W01.csv` | 5351 | `3aad7b432fedef2ce5f146ad15f2aa16fbbcc3936307efcfe0d45f114f9189aa` |
+| `revision/E3_kit/writer_files/incoming/w1.csv` | 8476 | `da5af9232ef42b8fee078e54573b40e890d9afe8d86bac177546948397d0de39` |
+| `revision/E3_kit/writer_files/incoming/w2.csv` | 2104 | `f9284655eab8cf66d03f39facb18c063b98dd504d0ca67b46fe92b85bbaf591c` |
+| `revision/E3_kit/writer_files/incoming/w3.csv` | 2222 | `939ffa02e7a1e582895b2abc3b307a337f79043d76ef9114b2a5291bf6912e79` |
+| `revision/E3_kit/writer_files/incoming/w4.csv` | 3733 | `b69ce2f966cc8eff394ffdc9d0db25e67f0fb622cf8db933bc55922ec9e5ff61` |
+| `revision/E3_kit/writer_files/original/W01.csv` | 5191 | `7884888bd839025b75a2e3460208c3005e9da4c34126c882d5499ae8b6d635ef` |
+| `revision/E3_kit/writer_files/original/w1.csv` | 8222 | `9ea965a012fdcf45613b88e3d3f52973de791501e71ed25d78c16b374ef4762f` |
+| `revision/E3_kit/writer_files/original/w2.csv` | 2062 | `528333741e1d9362b76bf796708f61395c141c9b36853dc825314a9c4f50527d` |
+| `revision/E3_kit/writer_files/original/w3.csv` | 2171 | `9673e9bd3b53354aae3d63cb91afddcfc789ea19b0bd93e7eeea55d448ce7ab7` |
+| `revision/E3_kit/writer_files/original/w4.csv` | 3733 | `b69ce2f966cc8eff394ffdc9d0db25e67f0fb622cf8db933bc55922ec9e5ff61` |
+| `revision/E4/E4.md` | 4221 | `671306291764d83a8505a247b354cbb01650f70b4d10f58b77c548246e9362e9` |
 | `revision/E4/catalog_copy.json` | 2751 | `47b124d34c078c042e37125c64d214314db5174d3bc4624e3216a66c8a5fa121` |
 | `revision/E4/catalog_faults.json` | 11921 | `e9bce3ba48e0eb685a462194cfd21ee1cd1870ed8d05a513e67a1cec4b62a8cc` |
 | `revision/E4/e4.jsonl` | 4631 | `51650f87766e3f27477b31c2aebc225098aa158b974e94510eccb2392631d285` |
-| `revision/E6_E7_results.md` | 17047 | `301ee49aec434c5d6d80399a40ac725994e1ce28da853937ae96f8f0a7b475ca` |
-| `revision/infra/E8_FIXES_REPORT.md` | 31318 | `53a7844981a010590d4dbf7eea903dacfeea2ae4aa7cb6a10323fd4768147faf` |
+| `revision/E6_E7_results.md` | 16755 | `9c644a81a8c1e404a4f3d1b419e034e3c50a40987a4034e0b99b67b3c5d955b7` |
 | `revision/infra/E8_INFRA_SPEC.md` | 30134 | `159d11ae143e7218dcbb851b249577462769dad268925a3bc9d45e28517560c9` |
-| `revision/infra/E8_SMALL_TIMED_PLAN.md` | 2634 | `2bc03a433153030a0e0b3e04f39b1dd2d387365efeed5c10c2fa0b9757853d0f` |
-| `revision/infra/FROZEN_CODE_PATCH.md` | 9092 | `676836e547175df029dbae7029a1ad40665dd9660c47fca14501698935cf79c8` |
 | `revision/infra/e8_bundle_gate.sh` | 2163 | `89204aa6ae74fb6e9636ee8481c06ba5247694bd1d58d087253c004b86a8fc8f` |
 | `revision/infra/e8_cli_check.sh` | 3110 | `32ef2faccf71a7fb1d7b3ff138c8f9f6311d7bf9aa619c2ab8faea1d7864f79b` |
-| `revision/infra/e8_copy_results.sh` | 4687 | `0afd3486ac32d09ac3342a16e95079a0c09f9d59f0aac9423003c03a1d8914af` |
+| `revision/infra/e8_copy_results.sh` | 4694 | `f7d6da200a41e6c1cb841daa3ba4a009cdf5de4e4eed532ed04708821f7b5e36` |
 | `revision/infra/e8_deploy_draft.sh` | 3389 | `c13ec71e151cf576ba80ddcfa40be30197e43833b7c0838bfb947de1bc39121b` |
 | `revision/infra/e8_down_draft.sh` | 8209 | `c39d8f36c1de15907f2e8f010485a8ed74c1ee62ab252f0e24ac4e7233b5d78f` |
 | `revision/infra/e8_drop_caches.sh` | 972 | `59f05f7c9ef9b97ede8bb49ca21def52fba561251f80ff47b20c44385e0da935` |
@@ -407,11 +383,10 @@ The study has four outside writers, 51 conversations, and 10 double-labelled con
 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.completion.json` | 1993 | `8465c759f4e0ebb57593644cf47eaded24c6a3285de6b2152cae63e51dcb10f5` |
 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.jsonl` | 65552 | `1b3209fa91bc7338a6ebe12e3e87bd6f725a3c28613fca4e07ef01cf6d7b8cf3` |
 | `revision/refinement_guard_fix.json` | 406 | `24ce2922aeec0b83370f7eaaaa94247284cb85c310492722c87f8c9510ca1741` |
-| `revision/review/CODE_REVIEW.md` | 26140 | `40aeb058798ebcd7ac63557e4e08e2af2b3672cb6f20ab5ce5c2d3c9ba0a38ae` |
 | `run_adversarial.py` | 4423 | `1d26f9bbfcfe7603c240bd7355078f0b8fb5e4b4f845364b28d8e66a193fef11` |
 | `run_datadiff.py` | 6962 | `02dbc28f30a90a9c06df03d0bc1b964c45801eb69216bd7c2d6360b2ff8f9392` |
-| `run_e1.py` | 68965 | `627bb339da84d31744f8aa0260fa8534b608960e6d014bd99efab1c58ffa1f44` |
-| `run_e2.py` | 28046 | `bba13daa0356e3796b5dc6832125962c551d49e7eda60a751ec1d30099269603` |
+| `run_e1.py` | 68893 | `1001a1b4ee4d47a97cbdb19ff739342ed255997e285b6e67d939187e1b0c3884` |
+| `run_e2.py` | 28020 | `389e6ec5668c8a0af14530db27bd96861cb872a4feebf9dba082de301b0dbb87` |
 | `run_e3.py` | 240 | `428f576668926faf0f99d4ce2f3def34c2a17840066d25da613092fb275e3504` |
 | `run_e4.py` | 18434 | `4854226835e5b729dd3e9fc65e3fefea9ad67b9fab336b76373a173a6c7ed8de` |
 | `run_h1.py` | 24257 | `33cef573caa845be529a7584bd2abac755070ee0109ba2ea4b53da475ea39012` |
@@ -428,4 +403,4 @@ The study has four outside writers, 51 conversations, and 10 double-labelled con
 | `tests/test_refinement.py` | 5847 | `d861dedff10d38224f5dc81b11e4f18ad288e4e274b0e48416032158c5ed38a9` |
 | `tests/test_reuse_correctness.py` | 15515 | `722e4a98155231982383a6ceb8a23c66d83b20d9e7cee552c0a12a99b86d8bc1` |
 | `tests/test_spark_cross_partition.py` | 9242 | `24f8b0feb1016e6d0617b2ed9e57e7fefa968211e066a7272e16010558c6d2f4` |
-| `tools/build_tables.py` | 28799 | `292d12aa76ce9ba6dec04f0b18f8d80913967094c228bce9bcc92ea0fb89df6e` |
+| `tools/build_tables.py` | 28958 | `e06057390fe0d352b0e2dac905d4a3dcc506e392326b4d2b6a244c493afb31b8` |

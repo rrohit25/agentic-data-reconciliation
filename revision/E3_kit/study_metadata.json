@@ -17,7 +17,6 @@
   },
   "ingestion_command": ".venv/bin/python revision/E3_kit/ingest_study.py --dir revision/E3_kit/incoming",
   "writer_packet": [
-    "revision/E3_kit/RECRUIT_MESSAGE.md",
     "revision/E3_kit/WRITER_INSTRUCTIONS.md",
     "revision/E3_kit/label_template.csv",
     "revision/E3_kit/label_template.jsonl"

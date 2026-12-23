@@ -6,3 +6,5 @@ __pycache__/
 *.sqlite
 data/
 .DS_Store
+revision/E3_kit/SYNTHETIC_DRYRUN_NOT_RESULTS.json
+revision/E3_kit/SYNTHETIC_DRYRUN_NOT_RESULTS.md

@@ -12,7 +12,7 @@ set -euo pipefail
 instance="${1:?instance}"
 remote_dir="${2:?remote_dir}"
 local_parent="${3:?local_parent}"
-PROJECT="${E8_PROJECT:-project-ecf30148-2088-4fbd-af3}"
+PROJECT="${E8_PROJECT:-${GCP_PROJECT_ID:?set GCP_PROJECT_ID}}"
 ZONE="${E8_ZONE:-us-central1-a}"
 export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/opt/homebrew/bin/python3.13}"
 

@@ -182,7 +182,7 @@ The table below is the scorer that `revision/E1/RESULTS.md` published before thi
 ## Rerun
 
 ```bash
-cd /Users/rohit/Desktop/reconciliation-experiments
+cd <REPO_ROOT>
 export PYTHONPATH=.
 .venv/bin/python run_e1.py --rescore
 .venv/bin/python run_e1.py --freeze

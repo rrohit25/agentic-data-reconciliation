@@ -14,8 +14,8 @@ Superseded, in the historical sections below:
 Command:
 
 ```bash
-cd /Users/rohit/Desktop/reconciliation-experiments
-PYTHONPATH="/Users/rohit/Desktop/reconciliation-experiments:/Users/rohit/discord-signal-trader/.venv/lib/python3.14/site-packages" \
+cd <REPO_ROOT>
+PYTHONPATH=. \
   .venv311/bin/python -m pytest tests/test_reuse_correctness.py -q --tb=line -p no:cacheprovider
 ```
 
@@ -42,21 +42,21 @@ Drift-guard wall time on E2 first turn, tag `guard_fix`, mean of seeds 7, 11, 19
 
 ## Historical pass (superseded where the banner above says so)
 
-Submitted snapshot: `/Users/rohit/Desktop/reconciliation-experiments_baseline_2026-12-14` (marker `revision/BASELINE_READY`).
+Submitted snapshot: the submitted snapshot (a separate local copy of the originally submitted tree) (marker `revision/BASELINE_READY`).
 
 Edits are only in `recon/systems.py`. `recon/engine.py` and `recon/scoring.py` are unchanged. The partition-local slice is still `engine.py:172-173` (`src.slice(p0, p1)` against `dst.slice(p0, p1)`).
 
 ## Commands
 
 ```bash
-cd /Users/rohit/Desktop/reconciliation-experiments
-PYTHONPATH="/Users/rohit/Desktop/reconciliation-experiments:/Users/rohit/discord-signal-trader/.venv/lib/python3.14/site-packages" \
+cd <REPO_ROOT>
+PYTHONPATH=. \
   .venv311/bin/python -m pytest tests/test_reuse_correctness.py -v --tb=short -p no:cacheprovider
 PYTHONPATH=. .venv311/bin/python tests/test_refinement.py --n 50000 --pairs 48 --workers 2 --out revision/refinement_after.json
 PYTHONPATH=. .venv311/bin/python run_perf.py --workload small --sessions 1 --workers 2 --only proposed,conv_locked --out revision/perf_small_after.jsonl
 ```
 
-The experiment venv has no pytest. The run used pytest 9.1.1 already installed under the discord-signal-trader venv. No packages were installed.
+The experiment venv has no pytest. The run used pytest 9.1.1 from another local environment that already had it installed. No packages were installed.
 
 ## Pytest
 
