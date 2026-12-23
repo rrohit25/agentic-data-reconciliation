@@ -10,7 +10,8 @@ generated SQLite and Parquet inputs. Those inputs are rebuilt with
 
 | name | sha256 in this repository |
 | --- | --- |
-| `code_sha256` of the eight-file walk | `86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d` |
+| `code_sha256` of the eight-file walk, recorded by the 10M runs | `86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d` |
+| `code_sha256` of the eight-file walk, recomputed on this tree | `b0456189d25e954cbf5ed06a762599b2887570daeb9c1219cf7321d6db2c6cc3` |
 | `e8_preflight_launch.py` | `2b21e358375287ad4e575f5c6fb4a1e66976eba2ae1053a873b7c93523eaa840` |
 | `run_e1.py` | `1001a1b4ee4d47a97cbdb19ff739342ed255997e285b6e67d939187e1b0c3884` |
 | `nl/structured.py` | `b52c1fbcd6b102263d411db272d33c4ced075f1f3894a0cfd7dd9fd371ab9dec` |
@@ -79,7 +80,7 @@ print("code_sha256", h.hexdigest())
 PY
 ```
 
-On this tree the command prints `code_sha256 86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d`.
+On this tree the command prints `code_sha256 b0456189d25e954cbf5ed06a762599b2887570daeb9c1219cf7321d6db2c6cc3`. The 10M runs recorded `code_sha256 86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d`, before `spark_recon.py` was changed to charge the Parquet rows read by `digest_compare`.
 
 Single files cited by the run notes:
 
@@ -252,7 +253,7 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | --- | ---: | --- |
 | `.gitignore` | 164 | `de317a8fa831e9feb89c63aee5e53f62c40b581743330bf832c8ce07f0330279` |
 | `LICENSE` | 1093 | `4e876fe94eb5d8d08d7b4b2edda60801798084badfd29f78c1cd92b48de86f18` |
-| `TABLE_SOURCES.md` | 6220 | `8c001c272fac3b9ac80563a629002e6fae032e8d6e384be6700627cedd998197` |
+| `TABLE_SOURCES.md` | 6220 | `25eb1c7c31d4dbbf5bc15412bef1220b13e2ba35b0bc5bc3a2a8779aa1b80635` |
 | `generated/e1_qwen_table.tex` | 2261 | `999dda07627545e6b6805dca852e5e8ca28f9c500b1f6c9a7b3c95725b8be497` |
 | `generated/e1_table.tex` | 1223 | `0a7353d03d5a0210510a8a95fda29b9efba27483c4bfdd3c71e7864ff6872e79` |
 | `generated/e2_table.tex` | 1672 | `36aa6f1e85728ca6e0c3158bed1cae610ddd30b480637d456d28c62f7cc3fa21` |
