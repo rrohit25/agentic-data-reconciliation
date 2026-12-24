@@ -101,6 +101,7 @@ class IncrementalMaterializedView(S.System):
 
     def reset(self):
         self.cache = S._PartitionCache()
+        self.contexts = {}
         self.spec = None
         self.res = None
         self.T = None
@@ -130,8 +131,6 @@ class IncrementalMaterializedView(S.System):
         p0, p1 = spec.pid_range()
         src = E.STORES["billing"]
         sv = src.version
-        bound_changed = self.bound is not None and self.bound != spec.bound
-        old_lim = S._closed_pid_limit(ctx.T, self.bound) if self.bound is not None else None
         new_lim = S._closed_pid_limit(ctx.T, spec.bound)
         tasks, parts, reused = [], [], 0
         for d in spec.dests:
@@ -139,16 +138,19 @@ class IncrementalMaterializedView(S.System):
             stale = []
             for p in range(p0, p1):
                 cached = self.cache.get(d, p, sv[p], dv[p])
-                closed_both = (
-                    not bound_changed
-                    or (old_lim is not None and p < old_lim and p < new_lim)
+                # The previous query may have skipped this partition.
+                stamp = self.contexts.get((d, p))
+                compatible = stamp is not None and (
+                    stamp[:2] == (ctx.T, spec.bound)
+                    or (p < stamp[2] and p < new_lim)
                 )
-                if cached is not None and closed_both and self.T == ctx.T:
+                if cached is not None and compatible:
                     reused += 1
                     parts.append(cached)
                 else:
                     stale.append(p)
-            P = dict(T=ctx.T, bound=spec.bound, pushdown=True, amount_min=spec.amount_min)
+            # A cache entry must support later loosening of the amount threshold.
+            P = dict(T=ctx.T, bound=spec.bound, pushdown=True)
             n_ch = max(1, ctx.chunks // max(1, len(spec.dests)))
             for a, b in E.contiguous_runs(stale):
                 for x, y in E.split_ranges(a, b, n_ch):
@@ -156,6 +158,8 @@ class IncrementalMaterializedView(S.System):
         res = ctx.run(tasks)
         for t, x in zip(tasks, res):
             self.cache.put_range(t[2], x["p0"], x["p1"], x["residue"], sv, E.STORES[t[2]].version)
+            for pid in range(x["p0"], x["p1"]):
+                self.contexts[(t[2], pid)] = (ctx.T, spec.bound, new_lim)
             parts.append(x["residue"])
         residue = S.apply_spec_filter(E.concat_residues(parts), spec, ctx.dest_index)
         initial = not self.ready
