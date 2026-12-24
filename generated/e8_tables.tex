@@ -2,38 +2,39 @@
 \begin{table*}[!t]
 \setcounter{table}{22}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Replacement distributed evaluation, 10M source rows, four destinations, seeds 7, 8, and 9. Each seed finished both sessions and all six arms (42 rows). Classified F1 is 1.000 and \texttt{agree\_fresh} is true on every row. Wall time is the sum of the seven turns. The spread is the minimum and maximum seed. Bytes are $10^{6}$-byte units of the harness account. The proposed digest moves less data than the other arms and is not the fastest. Source: the three \texttt{e8\_10m\_s7/s8/s9} JSONL files.}
+\caption{Four-worker Spark comparison with the corrected window and digest logic. Seven-turn totals averaged over seeds 7, 8 and 9, with the minimum and maximum wall times. Each seed has 42 arm-turns with fresh agreement and planted F1 of 1.000. Spark shuffle includes local reads. Input and shuffle are separate stage metrics, in decimal MB.}
+
 \centering\footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
-Arm & Wall (s), mean [min, max] & Mean MB & Mean rows & Min.\ F1 \\
+Arm & Wall (s), mean [min, max] & Input MB & Input records & Shuffle-read MB \\
 \midrule
-Full batch & 257.06 [230.13, 279.60] & 13373.9 & 515,853,068 & 1.000 \\
-Locked record & 122.62 [105.80, 137.76] & 4024.3 & 214,729,640 & 1.000 \\
-Always rerun & 122.75 [113.60, 133.80] & 4024.3 & 214,729,640 & 1.000 \\
-Materialized view & 71.82 [66.89, 79.14] & 2552.8 & 116,571,279 & 1.000 \\
-Record plus reuse & 72.87 [64.99, 85.11] & 2329.4 & 89,753,796 & 1.000 \\
-Proposed digest & 126.34 [117.10, 139.87] & 85.8 & 3,208,241 & 1.000 \\
+Full batch & 258.11 [232.00, 300.30] & 55823.1 & 516,037,835 & 17709.0 \\
+Locked record & 121.93 [104.59, 137.00] & 23246.4 & 214,806,654 & 7362.5 \\
+Always rerun & 121.41 [111.69, 138.74] & 23246.4 & 214,806,654 & 7362.5 \\
+Materialized view & 68.85 [61.19, 77.58] & 12621.2 & 116,613,084 & 3999.5 \\
+Record plus reuse & 71.73 [67.03, 80.97] & 9782.4 & 89,786,056 & 3060.9 \\
+Adaptive & 94.32 [87.02, 100.91] & 17492.4 & 89,804,906 & 494.2 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table*}
-
 \begin{table*}[!t]
 \setcounter{table}{23}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Mean wall time on the turns that are not filters, same three seeds. The initial turn and the destination-update turn are slower for the proposed digest than for the materialized view and, on the initial turn, slower than a full scan. The delay-bound turns are the other way. Filter turns t2, t3, and t6 move 0 MB for both the proposed digest and the view.}
+\caption{Nonfilter turns of Table 23. The view uses full refresh. The two bound changes use record comparison with partition reuse in both guarded arms.}
+
 \centering\footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lrrrrrr}
 \toprule
-Turn & Proposed (s) & View (s) & Record+reuse (s) & Full scan (s) & Proposed MB & View MB \\
+Turn & Adaptive (s) & View (s) & Record + reuse (s) & Full scan (s) & Adaptive input MB & View input MB \\
 \midrule
-t1\_initial & 98.45 & 47.82 & 54.94 & 47.90 & 32.4 & 1909.4 \\
-t4\_delay\_bound & 2.07 & 10.32 & 2.32 & 34.50 & 21.9 & 276.0 \\
-t5\_after\_update & 23.99 & 9.58 & 13.52 & 35.46 & 20.1 & 276.1 \\
-t7\_tighter\_bound & 1.82 & 4.09 & 2.09 & 34.69 & 11.5 & 91.4 \\
+Initial & 72.13 & 46.07 & 53.63 & 46.22 & 14429.9 & 7969.6 \\
+Widened bound & 2.00 & 9.52 & 2.21 & 35.21 & 94.9 & 1990.0 \\
+Snapshot change & 18.39 & 9.26 & 13.85 & 35.31 & 2913.0 & 1990.2 \\
+Tightened bound & 1.80 & 3.99 & 2.04 & 34.91 & 54.6 & 671.4 \\
 \bottomrule
 \end{tabular}%
 }

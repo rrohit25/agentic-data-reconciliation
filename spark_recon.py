@@ -405,7 +405,8 @@ class _GuardCtx:
 
 
 def _tuple_hash(cols):
-    return F.xxhash64(*cols)
+    # Canonicalize both projections identically. Spark distinguishes INT and LONG.
+    return F.xxhash64(*(col.cast("long") for col in cols))
 
 
 def digest_compare(spark, sp, dp, tf, hours, T, bound, counts, pids=None, timers=None):
@@ -442,7 +443,9 @@ def digest_compare(spark, sp, dp, tf, hours, T, bound, counts, pids=None, timers
 
     # Second cache holds the hashes so mismatched buckets are not re-read from Parquet.
     s, d = s.persist(), d.persist()
-    ds, dd = dig(s, "s"), dig(d, "d")
+    # Only completed billing rows are expected at the destination. Keep all
+    # raw rows in s2 so a destination for an ineligible key is UNRESOLVED.
+    ds, dd = dig(s.where(F.col("completed")), "s"), dig(d, "d")
     bad = ds.join(dd, ["pid", "bucket"], "full_outer").where(
         F.col("slo").isNull() | F.col("dlo").isNull() | (F.col("slo") != F.col("dlo")) | (F.col("shi") != F.col("dhi"))
         | (F.col("sn") != F.col("dn"))).select("pid", "bucket").cache()
@@ -566,12 +569,12 @@ class SparkSystem:
                         read_s=0.0, digest_agg_s=0.0, kafka_s=0.0, rows_scanned=0, bytes=0)
             return cat([]), info
         paths = ctx["paths"]
-        held = version_token(self.last[1], versions) if self.last is not None and versions is not None else None
+        held = S.dependency_token(self.last[1].dests, versions) if self.last is not None and versions is not None else None
         if (self.last and self.last[0] == T and S.is_refinement(spec, self.last[1])
                 and held is not None and held == self.last_token):
             r = S.apply_spec_filter(self.last[2], spec, di_of)
             self.last = (T, spec, r)
-            self.last_token = version_token(spec, versions)
+            self.last_token = S.dependency_token(spec.dests, versions)
             info.update(strategy="narrow_prior_residue", read_s=0.0, digest_agg_s=0.0, kafka_s=0.0,
                         rows_scanned=0, bytes=0, reused_partitions=0)
             return r, info
@@ -658,6 +661,10 @@ class SparkSystem:
         t_g = time.perf_counter()
         if versions is not None and "billing" in E.STORES:
             r, gacct = S.drift_guard(r, spec, _GuardCtx(T, di_of))
+            info["index_rows"] = gacct["index_rows"]
+            if gacct["drift_destinations"]:
+                self.cache = {k: v for k, v in self.cache.items()
+                              if k[0] not in gacct["drift_destinations"]}
             info["key_rematched"] = int(gacct["rematched"])
             info["probe_bytes"] = int(gacct["probe_bytes"])
             info["key_probes"] = int(gacct["key_probes"])
@@ -667,7 +674,7 @@ class SparkSystem:
             info["drift_guard"] = "not_installed"
         info["guard_s"] = time.perf_counter() - t_g
         self.last = (T, spec, r)
-        self.last_token = version_token(spec, versions) if versions is not None else None
+        self.last_token = S.dependency_token(spec.dests, versions) if versions is not None else None
         return r, info
 
     def _cached_partition(self, dn, p, versions, changed):

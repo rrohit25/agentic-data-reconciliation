@@ -1,0 +1,20 @@
+.........................................                                [100%]
+=============================== warnings summary ===============================
+tests/test_spark_cross_partition.py::test_digest_noncompleted_matches_record_and_recon
+  ./.venv311/lib/python3.11/site-packages/pyspark/sql/pandas/utils.py:24: DeprecationWarning: The distutils package is deprecated and slated for removal in Python 3.12. Use setuptools or check PEP 632 for potential alternatives
+    from distutils.version import LooseVersion
+
+tests/test_spark_cross_partition.py: 16 warnings
+  ./.venv311/lib/python3.11/site-packages/pyspark/sql/pandas/conversion.py:485: Pandas4Warning: is_datetime64tz_dtype is deprecated and will be removed in a future version. Check `isinstance(dtype, pd.DatetimeTZDtype)` instead.
+    if should_localize and is_datetime64tz_dtype(s.dtype) and s.dt.tz is not None:
+
+tests/test_spark_cross_partition.py: 100 warnings
+  ./.venv311/lib/python3.11/site-packages/pyspark/sql/pandas/types.py:549: Pandas4Warning: The copy keyword is deprecated and will be removed in a future version. Copy-on-Write is active in pandas since 3.0 which utilizes a lazy copy mechanism that defers copies until necessary. Use .copy() to make an eager copy if necessary.
+    return pser.astype(pandas_type, copy=False)
+
+tests/test_spark_cross_partition.py: 20 warnings
+  ./.venv311/lib/python3.11/site-packages/pyspark/sql/pandas/types.py:570: Pandas4Warning: The copy keyword is deprecated and will be removed in a future version. Copy-on-Write is active in pandas since 3.0 which utilizes a lazy copy mechanism that defers copies until necessary. Use .copy() to make an eager copy if necessary.
+    return pser.astype(pandas_type, copy=False)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+41 passed, 137 warnings in 27.97s

@@ -2,16 +2,17 @@
 \begin{table*}[!t]
 \setcounter{table}{21}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Reuse suite after the guard fix. The current pytest file has 21 tests. Before this pass, with those tests and the old guard, 4 failed and 17 passed. After the pass, 21 passed in 0.10 s, including full-residue equality on the cross-partition fixtures. Source: \texttt{revision/E6\_E7\_results.md}.}
+\caption{Local verification after the window repair. The test suite includes separate emulator and Spark checks of an update beyond the cached hours and a duplicate outside the visible window.}
 \centering\footnotesize
 \begin{tabular}{ll}
 \toprule
 Check & Result \\
 \midrule
-Suite before this pass & 4 failed, 17 passed \\
-Suite after this pass & 21 passed \\
-Checked fields & destination, transaction, class, partition, cents, merchant \\
-48-pair regression, seed 42 & 25 refining, 0 mismatches, 23 non-refining, 0 accepted \\
+Local test suite & 41 passed, including five Spark tests \\
+Residue comparison in the refinement test & destination, transaction, class, partition, cents, merchant, service \\
+48 pairs & 25 refining, 0 mismatches, 23 non-refining, 0 accepted \\
+300 pairs & 168 refining, 0 mismatches, 132 non-refining, 0 accepted \\
+Single-host Spark, 1M, seed 7 & 42 of 42 arm-turns agreed with fresh execution \\
 Correlation-key rewrite, no version bump & still outside the proposition \\
 \bottomrule
 \end{tabular}

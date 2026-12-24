@@ -2,25 +2,25 @@
 \begin{table*}[!t]
 \setcounter{table}{19}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Materialized view with full refresh versus the proposed method after the guard fix. Means of seeds 7, 11, and 19. Bytes include key-probe bytes. Agreement with a fresh record execution is 3/3 on every arm and turn, and the minimum planted-label class F1 is 1.0000. Filtering turns scan 0 rows for both arms and are omitted. Source: \texttt{revision/E2/e2.jsonl}, tag \texttt{guard\_fix}.}
+\caption{Local full refresh and proposed comparison after the window repair, seeds 7, 11 and 19. Means over three runs. Logical MB include probes and exclude index construction. Wall time includes the guard and index. On every turn all three arms agree with fresh execution and class F1 is 1.000. Both displayed arms scan zero rows on filtering turns. Those turns are omitted.}
 \centering\footnotesize
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lllrrrrr}
+\begin{tabular}{lllrrrrrr}
 \toprule
-Scale & Arm & Turn & Rows & MB & Probe MB & Wall (s) & Guard (s) \\
+Scale & Arm & Turn & Scan rows & Index rows & MB & Probe MB & Wall (s) & Guard (s) \\
 \midrule
-10M & View & t1 initial & 73,650,675 & 1909.508 & 0.000 & 1.018 & 0.000 \\
-10M & Proposed & t1 initial & 76,313,864 & 244.320 & 2.554 & 3.379 & 2.444 \\
-10M & View & t4 delay bound & 18,416,246 & 276.119 & 0.000 & 0.149 & 0.000 \\
-10M & Proposed & t4 delay bound & 818,322 & 21.242 & 0.006 & 0.019 & 0.001 \\
-10M & View & t5 after update & 18,418,273 & 276.167 & 0.000 & 0.156 & 0.000 \\
-10M & Proposed & t5 after update & 15,341,426 & 57.674 & 0.006 & 1.175 & 0.988 \\
-10M & View & t7 tighter bound & 5,864,282 & 87.820 & 0.000 & 0.035 & 0.000 \\
-10M & Proposed & t7 tighter bound & 438,342 & 6.877 & 0.003 & 0.009 & 0.000 \\
-1M & View & t1 initial & 3,682,346 & 95.462 & 0.000 & 0.033 & 0.000 \\
-1M & Proposed & t1 initial & 3,814,681 & 12.227 & 0.128 & 0.177 & 0.127 \\
-1M & View & t5 after update & 1,841,375 & 27.607 & 0.000 & 0.013 & 0.000 \\
-1M & Proposed & t5 after update & 594,075 & 3.310 & 0.001 & 0.105 & 0.084 \\
+10M & View & t1 initial & 73,650,675 & 0 & 1909.508 & 0.000 & 5.425 & 0.000 \\
+10M & Proposed & t1 initial & 76,313,864 & 73,650,675 & 244.320 & 2.554 & 5.978 & 5.063 \\
+10M & View & t4 delay bound & 18,416,246 & 0 & 276.119 & 0.000 & 0.403 & 0.000 \\
+10M & Proposed & t4 delay bound & 818,322 & 0 & 21.242 & 0.006 & 0.035 & 0.001 \\
+10M & View & t5 after update & 18,418,273 & 0 & 276.167 & 0.000 & 0.461 & 0.000 \\
+10M & Proposed & t5 after update & 15,341,426 & 18,442,372 & 57.674 & 0.006 & 1.812 & 1.610 \\
+10M & View & t7 tighter bound & 5,864,282 & 0 & 87.820 & 0.000 & 0.080 & 0.000 \\
+10M & Proposed & t7 tighter bound & 438,342 & 0 & 6.877 & 0.003 & 0.014 & 0.001 \\
+1M & View & t1 initial & 3,682,346 & 0 & 95.462 & 0.000 & 0.068 & 0.000 \\
+1M & Proposed & t1 initial & 3,814,681 & 3,682,346 & 12.227 & 0.128 & 0.281 & 0.231 \\
+1M & View & t5 after update & 1,841,375 & 0 & 27.607 & 0.000 & 0.029 & 0.000 \\
+1M & Proposed & t5 after update & 594,075 & 1,843,765 & 3.310 & 0.001 & 0.152 & 0.133 \\
 \bottomrule
 \end{tabular}%
 }

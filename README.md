@@ -6,21 +6,55 @@ contain model caches, credentials, stage keys, service accounts, or the
 generated SQLite and Parquet inputs. Those inputs are rebuilt with
 `regenerate_datasets.py`.
 
+## Window and Spark repairs
+
+This snapshot extends public commit ca0f928d508562b152128043dab9ddf809f30ca6. The source fingerprint below covers the eight Spark core files. The bundle with the four external JARs and run_perf.py has SHA-256 `ef461d67213c8e6aa92a30f97d305af5608b4c1fdaf104a82efd7d3f028a6381`. Use the four-worker measurements under revision/window/cloud for Tables 23 and 24. The archived measurements under revision/infra/runs predate these changes and serve only as historical records. The older E2 and IVM summaries describe their original runs only.
+
+Use CPython 3.11 on a fork-capable system and Java 17. Use a fresh working directory inside a copy of the archive. Paths below are relative to the repository root. The local Spark tests use loopback. Install the pinned local packages, then place the four Maven Central artifacts named in tools/JARS.sha256 in tools/jars. Their group IDs are org.apache.commons, org.apache.kafka and org.apache.spark (both Spark artifacts). Third-party JARs and the retail dataset are excluded.
+
+```sh
+python3.11 -m venv .venv311
+. .venv311/bin/activate
+python -m pip install -r requirements-local.txt
+mkdir -p tools/jars
+# Supply the four JARs before continuing.
+shasum -a 256 -c tools/JARS.sha256
+export PYTHONPATH=. SPARK_LOCAL_IP=127.0.0.1 SPARK_MASTER='local[2]'
+export PYSPARK_PYTHON="$(command -v python)" PYSPARK_DRIVER_PYTHON="$(command -v python)"
+python spark_recon.py --phase fingerprint
+python -m pytest -q tests
+mkdir reproduction
+python tests/test_refinement.py --n 50000 --pairs 48 --workers 2 --out reproduction/ref48.json
+python tests/test_refinement.py --pairs 300 --out reproduction/ref300.json
+python run_e2.py --n 1000000 --dests 2 --seeds 7,11,19 --workers 4 --sessions 2 --tag window_fix --out reproduction/e2.jsonl --md reproduction/e2.md
+python run_e2.py --n 10000000 --dests 4 --seeds 7,11,19 --workers 4 --sessions 2 --tag window_fix --out reproduction/e2.jsonl --md reproduction/e2.md
+python revision/IVM/run_ivm.py --out reproduction/ivm_local.jsonl
+python run_adversarial.py --out reproduction/drift.jsonl
+# Optional retail subset requires data/external/online_retail_ii.npz.
+python run_adversarial.py --workload retail --seeds 7 --rates 0,0.005 --out reproduction/drift.jsonl
+python spark_recon.py --phase generate --workload medium --seed 7 --sessions 2 --cdc memory --parquet-root reproduction/input --e2-script
+python spark_recon.py --phase run --read-existing --workload medium --seed 7 --sessions 2 --cdc memory --parquet-root reproduction/input --e2-script --run-id aligned1m --out-dir reproduction/spark
+```
+
+In revision/window/, paired.json records both code hashes and the shared staged input hash. The two logs are spark1m_before_digest.jsonl and spark1m.jsonl. Apply spark_change.diff in reverse in a separate checkout to recreate the earlier driver. Both local runs used memory CDC and a single host. The run validates correctness only. The 1M summary retains the original measurements hash and the file hash after local paths were shortened. The adversarial comparison applies the guard once to each unguarded output. Per-turn timing in this comparison shares cached indexes. Logical transfer metrics omit local index work. Table 26 runs record reuse before the adaptive method, so the latter inherits the former's index. The 10M local view test requires substantially more RAM than the 1M run. No cloud resources are needed to reconstruct the reported tables.
+### Offline conversation replay
+
+From the artifact root with the environment above, run `python tools/replay_conversations.py --out reproduction/replay.json`. Compare with `revision/window/replay.json`. The replay uses the saved replies for 51 conversations under two methods. It has a separate in-memory planner for each conversation and method. It records every excluded window and whether a correctly executed request also met the language gold label. No model calls are needed. The original reported language outcomes are unchanged.
+
 ## Hashes named by the paper runs
 
 | name | sha256 in this repository |
 | --- | --- |
-| `code_sha256` of the eight-file walk, recorded by the 10M runs | `86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d` |
-| `code_sha256` of the eight-file walk, recomputed on this tree | `b0456189d25e954cbf5ed06a762599b2887570daeb9c1219cf7321d6db2c6cc3` |
+| `code_sha256` of the eight-file walk, historical 10M runs only | `86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d` |
+| `code_sha256` of the eight-file walk, Tables 23 and 24 and this tree | `1a6f904c10b5675b575a8e59dbb63f8324050c3c060464d5bd6566d046517969` |
 | `e8_preflight_launch.py` | `2b21e358375287ad4e575f5c6fb4a1e66976eba2ae1053a873b7c93523eaa840` |
 | `run_e1.py` | `1001a1b4ee4d47a97cbdb19ff739342ed255997e285b6e67d939187e1b0c3884` |
 | `nl/structured.py` | `b52c1fbcd6b102263d411db272d33c4ced075f1f3894a0cfd7dd9fd371ab9dec` |
 | `e8_copy_results.sh` | `f7d6da200a41e6c1cb841daa3ba4a009cdf5de4e4eed532ed04708821f7b5e36` |
-| `spark_recon.py` alone (includes the later digest-accounting fix) | `55fb08d37f2c33504c764fc55cb60d2193f65fec5ad351efb6f42573dbd4f26d` |
+| `spark_recon.py` alone (includes the later digest-accounting fix) | `606d6a20507f2e54421097a87f5499c800c8906cd4d0c7032f85ea1ba4f8a0ff` |
 | `revision/E2/e2.jsonl` | `f34041fa00f0d7949aea207f5169380c9781b254bd8eaf9e8c361656adefb550` |
 
-`code_sha256` is the value stored in the three 10M completion files
-(seeds 7, 8, and 9) and in `revision/infra/runs/E8_10M_SUMMARY.md`.
+The three completion records in revision/window/cloud match the code in this tree. Files in revision/infra/runs, including E8_10M_SUMMARY.md, describe the superseded build only.
 Every file named in `TABLE_SOURCES.md` matches the sha256 in that file.
 The commands are in [Verify hashes](#verify-hashes).
 
@@ -33,17 +67,9 @@ result row was changed. Because of these replacements, `run_e1.py`,
 `e8_copy_results.sh`, and `revision/E2/e2.jsonl` no longer have the
 bytes they had when the runs were recorded.
 
-Tables 23 and 24 report Spark `input_bytes`, `input_records`, and
-`shuffle_read_bytes` from the three recorded 10M JSONL files.
-`spark_recon.py` in this repository now charges the Parquet rows read by
-`digest_compare`. That edit is for future runs; the recorded JSONL files
-were not regenerated, so `code_sha256` recomputed on this tree differs
-from the value recorded by those runs.
+Tables 23 and 24 report Spark stage input, input records and shuffle reads. Stage input can include persisted blocks. Shuffle includes local reads. Neither metric isolates network traffic. The driver builds its index on separately installed snapshots from the same generator. It needs memory proportional to the population. Timer wall_s includes guard_s and excludes Spark startup, installing snapshots, scoring and writing logs. The guard timer includes indexing and checking. Index rows count the full source and destination for each newly indexed pair. They can include the same source more than once. See the raw rows for the order of the arms and the actual strategy on each turn.
 
-The local partition-level incremental materialized-view baseline
-(Table 26) is in `revision/IVM/`: `run_ivm.py`, the recorded result
-`ivm_local.jsonl`, and the summary `IVM_RESULTS.md`. The baseline class
-is `IncrementalMaterializedView` in `recon/mv_baseline.py`.
+Table 26 uses revision/window/ivm_local.jsonl. The driver is revision/IVM/run_ivm.py and the baseline is IncrementalMaterializedView in recon/mv_baseline.py.
 
 ## Verify hashes
 
@@ -80,7 +106,7 @@ print("code_sha256", h.hexdigest())
 PY
 ```
 
-On this tree the command prints `code_sha256 b0456189d25e954cbf5ed06a762599b2887570daeb9c1219cf7321d6db2c6cc3`. The 10M runs recorded `code_sha256 86d8821b55db8929afdf335b86d63bc6211e18f05050d91a21a14b146a04ef7d`, before `spark_recon.py` was changed to charge the Parquet rows read by `digest_compare`.
+On this tree the command prints `code_sha256 1a6f904c10b5675b575a8e59dbb63f8324050c3c060464d5bd6566d046517969`. This matches the three new completion records.
 
 Single files cited by the run notes:
 
@@ -111,7 +137,7 @@ sys.exit(1 if bad else 0)
 PY
 ```
 
-Expected: `38 files, 0 mismatches`.
+Expected: `54 files, 0 mismatches`.
 
 ## How to read a result row
 
@@ -165,36 +191,24 @@ schema on both front ends: `revision/E1/cap4096_json/human.jsonl`,
 `revision/E1/LARGER_MODEL_FAIRNESS.md`. The cap-1500 files were not
 rewritten by the cap-4096 arm. Completion caches for both arms are omitted.
 
-### Table 20 — materialized view
+### Table 20 — local view comparison
 
-`revision/E2/e2.jsonl`, with `revision/E2/E2.md` and
-`revision/E2/MV_COMPARISON.md`. All three match the sha256 in
-`TABLE_SOURCES.md`.
+Use revision/window/e2.jsonl and the window_fix tag. Older E2 files are retained for historical provenance.
 
 ### Table 21 — catalog faults
 
 `revision/E4/e4.jsonl` and `revision/E4/E4.md`. The catalog snapshot is
 `revision/E4/catalog_copy.json` and `revision/E4/catalog_faults.json`.
 
-### Table 22 — reuse suite
+### Table 22 — local checks
 
-`revision/E6_E7_results.md` and `revision/refinement_guard_fix.json`.
-Unit checks: `tests/test_reuse_correctness.py`, `tests/test_refinement.py`.
+See revision/window/ for the test log, two refinement summaries, 1M Spark results and drift rows. The earlier E6/E7 log predates these repairs.
 
-```
-PYTHONPATH=. python -m pytest tests/test_reuse_correctness.py tests/test_refinement.py tests/test_e1_scoring.py tests/test_e3_ingest.py
-```
+### Tables 23 and 24 — corrected distributed runs
 
-### Table 23 — 10M distributed, seeds 7, 8, and 9
+Use revision/window/cloud/e8_e8_aligned_10m_sN_seedN.jsonl and the corresponding .completion.json for N in 7, 8 and 9. The row files retain their original hashes. The private cluster addresses in those records belong to terminated, temporary clusters. The builder verifies the source fingerprint, launcher, row hashes, six arms, two sessions, seven turns, cache resets and equality with the reference. No cloud service is needed for these checks.
 
-Summary: `revision/infra/runs/E8_10M_SUMMARY.md`. The following table in
-the generated TeX is the per-turn means from the same three files.
-
-| seed | rows | completion |
-| --- | --- | --- |
-| 7 | `revision/infra/runs/e8_10m_s7/results/e8_10m_s7/e8_e8_10m_s7_seed7.jsonl` | `revision/infra/runs/e8_10m_s7/results/e8_10m_s7/e8_e8_10m_s7_seed7.completion.json` |
-| 8 | `revision/infra/runs/e8_10m_s8/results/e8_10m_s8/e8_e8_10m_s8_seed8.jsonl` | `revision/infra/runs/e8_10m_s8/results/e8_10m_s8/e8_e8_10m_s8_seed8.completion.json` |
-| 9 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.jsonl` | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.completion.json` |
+Each seed used the large workload, two sessions, the E2 script, four executors and Kafka. Each arm had its own Spark session and a five-host page-cache reset. The 10M load has no planted cross-partition drift. For drift coverage see the local fixtures and regression tests. Results are descriptive across three generated instances of the same workload.
 
 Launcher scripts are under `revision/infra/`. They use the placeholder
 `YOUR_GCP_PROJECT_ID`, and `e8_copy_results.sh` reads the project from
@@ -204,7 +218,7 @@ The scripts named `e8_*_draft.sh` are the launch, run, deploy, pipeline,
 and teardown scripts for the distributed run. The launch and teardown
 tests call them by these names.
 
-Rebuild Tables 18–23, and the per-turn means that follow Table 23, from
+Rebuild Tables 18–24 and 26 from
 these files:
 
 ```
@@ -249,18 +263,21 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 
 ## File hashes in this export
 
+This list excludes README.md itself.
+
 | path | bytes | sha256 |
 | --- | ---: | --- |
 | `.gitignore` | 164 | `de317a8fa831e9feb89c63aee5e53f62c40b581743330bf832c8ce07f0330279` |
 | `LICENSE` | 1093 | `4e876fe94eb5d8d08d7b4b2edda60801798084badfd29f78c1cd92b48de86f18` |
-| `TABLE_SOURCES.md` | 6220 | `25eb1c7c31d4dbbf5bc15412bef1220b13e2ba35b0bc5bc3a2a8779aa1b80635` |
-| `generated/e1_qwen_table.tex` | 2261 | `999dda07627545e6b6805dca852e5e8ca28f9c500b1f6c9a7b3c95725b8be497` |
+| `TABLE_SOURCES.md` | 8446 | `b3f407caf1ab46254eeabfcb6998e556c7f5288ee1986c541f7d6404e6d7b9cf` |
+| `generated/e1_qwen_table.tex` | 1900 | `126a34b503a29ecc7a3085ec316cbd7b55d471d4961630e176aeba5bf1afd8f5` |
 | `generated/e1_table.tex` | 1223 | `0a7353d03d5a0210510a8a95fda29b9efba27483c4bfdd3c71e7864ff6872e79` |
-| `generated/e2_table.tex` | 1672 | `36aa6f1e85728ca6e0c3158bed1cae610ddd30b480637d456d28c62f7cc3fa21` |
+| `generated/e2_table.tex` | 1753 | `3f95f34c9554063900635a3c3e5343c23aed8cfaefb233a18a0437001927e0aa` |
 | `generated/e4_table.tex` | 664 | `4144487e36b256fcbb6a7aa4893b49ea83cad92dc0880c035a47510d977ab0c5` |
-| `generated/e6_table.tex` | 897 | `63d383ada4e489621283962f86b26af9e6493dd6f0de59e01d4623f3fc889504` |
-| `generated/e8_tables.tex` | 2235 | `a3afe387e0e2a1edb87b4abf7867d99a928b11cb56c7e1a9a759526591e10d59` |
-| `generated/revision_tables.tex` | 8669 | `a0ab023528cc86322c1a00136378a2f51437eee4520ba0de0628a299a667e0f5` |
+| `generated/e6_table.tex` | 930 | `06eefe440987faf8fb9f992cf554c6dbe04a5489cca2da513820035129510e4e` |
+| `generated/e8_tables.tex` | 1883 | `2cec04acb3e353f49971dfe19f2f7e7b1588d628e3c6970104007017f6bd7ae5` |
+| `generated/ivm_table.tex` | 2093 | `5b2473241199df5db7ecb3113ca8ea94e28e8bc2111dcf9d7e6f3f6e07bf7e64` |
+| `generated/revision_tables.tex` | 10102 | `e6ef33e639770c59f7b923733cec5778530efcde80da219e7eaf349129834117` |
 | `make_report.py` | 41014 | `9e1dc28179d0c8c9f6d25d7a27d82aa91c356ae0efc265313cb61a7d8cde5c40` |
 | `nl/human_suite.jsonl` | 18826 | `aa6d8145de2f56d3eb641fe4f1eb7d69b41eeff9b14af38e99affe84ae065635` |
 | `nl/human_suite.py` | 13644 | `41bbd527fda9b2f1f4b19df50932b503580fa9133163fafcfed7ee5377f26172` |
@@ -272,8 +289,9 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | `recon/gen.py` | 12857 | `0398c078a817cd38fc4f29a85883d65713b0b14fd8658d7940bbec970320b3b8` |
 | `recon/mv_baseline.py` | 10269 | `edb95bba91b35aa50bdfd941ef56cddf175b497be887da1381e9d5f861e1857f` |
 | `recon/scoring.py` | 4277 | `c3c99e77654ea4703ae50743ef3a8e8ea7065143325a840db11ee76e7c4c0e38` |
-| `recon/systems.py` | 17943 | `6333ab0c272653d3cbc125cf53f25a55c74addf47e38f2053869e94132f67b59` |
+| `recon/systems.py` | 20455 | `b7026dce96c9403c471dfb41a163ca818af114ec55a0116d292c0a5cfdba90c6` |
 | `regenerate_datasets.py` | 1202 | `0b83cf13f400ff4bddc155dfd1d9820183e7803b9f94b68351a94e01199be287` |
+| `requirements-local.txt` | 109 | `f3458cb2316a0956666b5c077620b945923a76c797b16194beb884d19cef55a3` |
 | `results/adversarial.jsonl` | 443292 | `922c4790f86ca5c63378a094cec03c7b89ecfade07536b01e9c3144ea7a11b06` |
 | `results/datadiff.jsonl` | 57347 | `4c4677fa2d3207004e1888745fbc7e76f357c192f86480e7fecdee6e3c67afd0` |
 | `results/h1_dscoder.jsonl` | 599939 | `41f76de566d5bd6ac7bbdc2f30afdbf471c30a399c465faa1f3eb78eeecf8a41` |
@@ -356,7 +374,7 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | `revision/E6_E7_results.md` | 16755 | `9c644a81a8c1e404a4f3d1b419e034e3c50a40987a4034e0b99b67b3c5d955b7` |
 | `revision/IVM/IVM_RESULTS.md` | 2320 | `3626fc030d3a9f9d5dd4de0262cd563257430cb42ee9ac6cedb45eab0808d6bf` |
 | `revision/IVM/ivm_local.jsonl` | 31608 | `0c757e5d6fef6e018c91ac18bf4f5eb39b80ff720b45d48aff44e132daf6015c` |
-| `revision/IVM/run_ivm.py` | 6767 | `304253498bcec240992f63176223584ef6e8ac74df140a7c80059ec42c61b770` |
+| `revision/IVM/run_ivm.py` | 6853 | `9beb1a21c0b14769deff837869e4004633bfe06bec5995b758daf746a4412f15` |
 | `revision/infra/E8_INFRA_SPEC.md` | 30134 | `159d11ae143e7218dcbb851b249577462769dad268925a3bc9d45e28517560c9` |
 | `revision/infra/e8_bundle_gate.sh` | 2163 | `89204aa6ae74fb6e9636ee8481c06ba5247694bd1d58d087253c004b86a8fc8f` |
 | `revision/infra/e8_cli_check.sh` | 3110 | `32ef2faccf71a7fb1d7b3ff138c8f9f6311d7bf9aa619c2ab8faea1d7864f79b` |
@@ -399,10 +417,28 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.completion.json` | 1993 | `8465c759f4e0ebb57593644cf47eaded24c6a3285de6b2152cae63e51dcb10f5` |
 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.jsonl` | 65552 | `1b3209fa91bc7338a6ebe12e3e87bd6f725a3c28613fca4e07ef01cf6d7b8cf3` |
 | `revision/refinement_guard_fix.json` | 406 | `24ce2922aeec0b83370f7eaaaa94247284cb85c310492722c87f8c9510ca1741` |
-| `run_adversarial.py` | 4423 | `1d26f9bbfcfe7603c240bd7355078f0b8fb5e4b4f845364b28d8e66a193fef11` |
+| `revision/window/cloud/e8_e8_aligned_10m_s7_seed7.completion.json` | 2041 | `abffc9f29df1f2afe0870c81ef5ac64fcb23887b78acc7fb1df8fd6132222e70` |
+| `revision/window/cloud/e8_e8_aligned_10m_s7_seed7.jsonl` | 66099 | `6d7989740f96c79bf2e902a00937b41e93c2c86ae31622b034a6fc5bb2a9b6d8` |
+| `revision/window/cloud/e8_e8_aligned_10m_s8_seed8.completion.json` | 2041 | `1839f5d1bc1b379189b7092c8b1d1a240f55162655fd02ab7fb241f300f506be` |
+| `revision/window/cloud/e8_e8_aligned_10m_s8_seed8.jsonl` | 66115 | `1ae8a7939c036aee47036113d0c321188f14c279f25b7f096ff1447980a50610` |
+| `revision/window/cloud/e8_e8_aligned_10m_s9_seed9.completion.json` | 2041 | `706d19799ce5f9dff021c8bf7542a4c38effbca49fec58705bc631e22e127e65` |
+| `revision/window/cloud/e8_e8_aligned_10m_s9_seed9.jsonl` | 66160 | `46e1513649b0001b937435459fd5995a724a6a88bd45b520cfaeb80f23e14a83` |
+| `revision/window/drift.jsonl` | 443266 | `ee26808d0017b1ec1409082fc628a1fb6683b7337c75f6fc57fbd010a4e410bc` |
+| `revision/window/e2.jsonl` | 162540 | `27d47b0b0f918d5058df8701b8fff4331cc03f5677f015fa7accbc9b5169f8a1` |
+| `revision/window/ivm_local.jsonl` | 33180 | `4e751a0817f21ae64c2ff4a1fd3af218674ac8a7bb23aa3a02df16aff9a7d735` |
+| `revision/window/paired.json` | 989 | `7e5cb38754436fec2bad65e05b6d0f53e8cdb48f94f5b75f0a4bb20fe3dfbe7f` |
+| `revision/window/ref300.json` | 418 | `85f30cd1fc565ffe6c8ddd788b7e8bc8dc01abf9fa8f392684b08e3b481e1104` |
+| `revision/window/ref48.json` | 406 | `24ce2922aeec0b83370f7eaaaa94247284cb85c310492722c87f8c9510ca1741` |
+| `revision/window/replay.json` | 96250 | `8ce71f8c4e5acb9741eb94ed763dfae135c180417cddebd3b2cb0650c91aecd2` |
+| `revision/window/spark1m.jsonl` | 59323 | `ebf41c0014a914fade8a3e0deaf6bde4eef2d112bbaeec5beb36b3818115936a` |
+| `revision/window/spark1m_before_digest.jsonl` | 59317 | `a1f1227ab681b531b6d7f6c7b529632625cb99fa2fb73ba2ac9827aacfdf3044` |
+| `revision/window/spark1m_summary.json` | 390 | `c993eca38467ca388b8c8807a710932f13c752fbdb3e5af46e65c70dc60293d0` |
+| `revision/window/spark_change.diff` | 1019 | `85d370a9cc3acfeb261322e59722114462502e5119b8bcaebbb602cf9c56a3e1` |
+| `revision/window/suite.log` | 1844 | `d4dabaaa88819f0d876bc2ec7beb8d5b23f59278f73c0b03e988184c1bd42f0e` |
+| `run_adversarial.py` | 4497 | `38507f38dd4f1dd5fe8297628b29077c61a877f65e4df0d14821c3501ebe52da` |
 | `run_datadiff.py` | 6962 | `02dbc28f30a90a9c06df03d0bc1b964c45801eb69216bd7c2d6360b2ff8f9392` |
 | `run_e1.py` | 68893 | `1001a1b4ee4d47a97cbdb19ff739342ed255997e285b6e67d939187e1b0c3884` |
-| `run_e2.py` | 28020 | `389e6ec5668c8a0af14530db27bd96861cb872a4feebf9dba082de301b0dbb87` |
+| `run_e2.py` | 28076 | `cbcc29740c194c9cbbaa62f272e61db1b813ed5060d14c1b6d2e4c476b5922b7` |
 | `run_e3.py` | 240 | `428f576668926faf0f99d4ce2f3def34c2a17840066d25da613092fb275e3504` |
 | `run_e4.py` | 18434 | `4854226835e5b729dd3e9fc65e3fefea9ad67b9fab336b76373a173a6c7ed8de` |
 | `run_h1.py` | 24257 | `33cef573caa845be529a7584bd2abac755070ee0109ba2ea4b53da475ea39012` |
@@ -410,13 +446,16 @@ Internal working notes, runbooks, and recruitment text are not part of this repo
 | `run_h4_robust.py` | 4955 | `65712aade94db6c4192199554decd2fed086347e338b6f9f55e520fa526422d7` |
 | `run_perf.py` | 7312 | `8ffe85a3e4e496181815ee50767180aff0d8a357cfafc10ebd435585ad02868b` |
 | `spark_e2.py` | 8192 | `ab6aefd616b565a48c407b154aff74c564e20c51b19f6d82f7f2a79e8a5c83d2` |
-| `spark_recon.py` | 76894 | `55fb08d37f2c33504c764fc55cb60d2193f65fec5ad351efb6f42573dbd4f26d` |
+| `spark_recon.py` | 77454 | `606d6a20507f2e54421097a87f5499c800c8906cd4d0c7032f85ea1ba4f8a0ff` |
 | `tests/conftest.py` | 359 | `8cff19cf985f661e8c834cab05227a917cacdbcdca7a227554496be99d7dbc44` |
 | `tests/fixtures/__init__.py` | 45 | `d13782098112226e6240eb1d8253070ea89aa3ff867e6182f17da2161e777fe4` |
 | `tests/fixtures/world.py` | 5169 | `4bc97ab8a264f27aa0c4bfa6fbadd269fd05bd1aa277724da6ad0b58ff50ac8e` |
 | `tests/test_e1_scoring.py` | 6821 | `8ba02da8daa49b94d77cd901cdd67ebc0a68d5c1fac74cc3e31e2ad1cb67978e` |
 | `tests/test_e3_ingest.py` | 4070 | `153160291ae8ad3739207c74e4d441bc08cbf54fc34cffe15896e4c7b879d207` |
-| `tests/test_refinement.py` | 5847 | `d861dedff10d38224f5dc81b11e4f18ad288e4e274b0e48416032158c5ed38a9` |
+| `tests/test_refinement.py` | 6063 | `f33c3c5fa160c242e106c4581446008057b6e69d00c15f9e35ece25aaf4aa6f2` |
 | `tests/test_reuse_correctness.py` | 15515 | `722e4a98155231982383a6ceb8a23c66d83b20d9e7cee552c0a12a99b86d8bc1` |
-| `tests/test_spark_cross_partition.py` | 9242 | `24f8b0feb1016e6d0617b2ed9e57e7fefa968211e066a7272e16010558c6d2f4` |
-| `tools/build_tables.py` | 28958 | `e06057390fe0d352b0e2dac905d4a3dcc506e392326b4d2b6a244c493afb31b8` |
+| `tests/test_review_window_dependencies.py` | 1971 | `c4fb7d81a51df390671f2c9c3811979f5e864dac0ee823b85ede4b0dd37ce592` |
+| `tests/test_spark_cross_partition.py` | 11944 | `6eb20281c5d4b7c9e21852ff95a0eb394d23e82ac5f8c620b9488949067f0322` |
+| `tools/JARS.sha256` | 440 | `6fd1ee1cbcc44b69e42720feed3d905966ddbf686916186a07d50a5c4cef8c66` |
+| `tools/build_tables.py` | 35744 | `313054d7d75a9838fda6adc42a4bb24bf6bb84bae98826e0c63cd32edbc1dc2b` |
+| `tools/replay_conversations.py` | 3291 | `299ae5810ec14add6f563630d0dcb317caee017998fa13862fd423190b1daac9` |

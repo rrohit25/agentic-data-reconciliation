@@ -195,3 +195,53 @@ def test_spark_attr_plus_cross_partition_copy_is_one_duplicate():
     finally:
         spark.stop()
         shutil.rmtree(root, ignore_errors=True)
+
+
+def test_versioned_external_update_and_hidden_duplicate(tmp_path):
+    spark = (SparkSession.builder.master("local[1]").appName("window-dependencies")
+             .config("spark.ui.showConsoleProgress", "false")
+             .config("spark.driver.memory", "1g").getOrCreate())
+    try:
+        billing = [W.bill(41, 8000, 10, 0.3)]
+        spec = S.Spec(dests=("settlement",), h0=0, h1=15, bound=W.BOUND)
+        follow = S.Spec(dests=("settlement",), h0=9, h1=12, bound=W.BOUND)
+        for name in ("proposed_record", "proposed"):
+            arm = SparkSystem(name)
+            def snapshot(phase, rows):
+                return _spark_world(spark, str(tmp_path / name / phase), billing, rows)
+            ctx = snapshot("initial", [W.settlement(41, 8000, 20)])
+            assert not _classes(arm.turn(spark, ctx, spec)[0])
+            ctx = snapshot("update", [W.settlement(41, 8050, 20)])
+            ctx["versions"]["settlement"][W.pid(20, 0)] += 1
+            result, info = arm.turn(spark, ctx, follow)
+            assert info["strategy"] != "narrow_prior_residue"
+            assert _classes(result) == [(0, W.TXN + 41, int(G.ATTR_MISMATCH))]
+            ctx = snapshot("duplicate", [W.settlement(41, 8000, 10), W.settlement(41, 8000, 20)])
+            result, _ = SparkSystem(name).turn(spark, ctx, spec)
+            assert _classes(result) == [(0, W.TXN + 41, int(G.DUPLICATE))]
+    finally:
+        spark.stop()
+
+
+def test_clean_bucket_is_skipped_and_real_change_detected(tmp_path):
+    """A clean completed pair and a pending source without a copy are consistent."""
+    spec = S.Spec(dests=("settlement",), h0=0, h1=30, bound=W.BOUND)
+    spark = (SparkSession.builder.master("local[1]").appName("spark-canonical")
+             .config("spark.ui.showConsoleProgress", "false").getOrCreate())
+    spark.sparkContext.setLogLevel("ERROR")
+    try:
+        billing = [W.bill(81, 8000, 10, 0.3), W.bill(82, 9000, 10, 0.3, state=G.PENDING)]
+        for name, dest, bad, expected in [
+            ("clean", [W.settlement(81, 8000, 10)], 0, []),
+            ("changed", [W.settlement(81, 8001, 10)], 1, [G.ATTR_MISMATCH]),
+            ("pending", [W.settlement(81, 8000, 10), W.settlement(82, 9000, 10)], 1, [G.UNRESOLVED]),
+        ]:
+            ctx = _spark_world(spark, str(tmp_path/name), billing, dest)
+            got, info = SparkSystem("proposed").turn(spark, ctx, spec)
+            ref, _ = SparkSystem("always_rerun").turn(spark, ctx, spec)
+            assert "digest" in info["strategy"]
+            assert info["digest_bad_buckets"] == bad, (name, info)
+            assert _full(got) == _full(ref)
+            assert list(got["cls"]) == expected
+    finally:
+        spark.stop()

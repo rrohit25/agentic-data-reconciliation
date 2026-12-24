@@ -34,7 +34,7 @@ def main():
             E.TF.clear()
             E.TF.update({d.name: d.tf for d in W.dests})
             n_drift = int(sum(int(np.count_nonzero(d.drift)) if d.drift is not None else 0 for d in W.dests))
-            systems = S.all_systems()
+            systems = [S.Proposed(guard=False) if isinstance(a_, S.Proposed) else a_ for a_ in S.all_systems()]
             for s_ in systems:
                 s_.reset()
             prev = None

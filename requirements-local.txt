@@ -1,0 +1,7 @@
+numpy==2.4.6
+pandas==3.0.6
+pyarrow==26.0.0
+pyspark==3.5.3
+kafka-python-ng==2.2.3
+pytest==9.2.0
+duckdb==1.5.6

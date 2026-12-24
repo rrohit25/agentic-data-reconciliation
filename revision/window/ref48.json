@@ -1,0 +1,27 @@
+{
+ "safe_pairs": 25,
+ "safe_mismatch": 0,
+ "unsafe_pairs": 23,
+ "unsafe_accepted": 0,
+ "unsafe_naive_wrong": 12,
+ "unsafe_naive_missed_rows": 991,
+ "unsafe_naive_extra_rows": 0,
+ "by_kind": {
+  "bound": {
+   "pairs": 8,
+   "naive_wrong": 0
+  },
+  "dest": {
+   "pairs": 4,
+   "naive_wrong": 3
+  },
+  "time": {
+   "pairs": 9,
+   "naive_wrong": 8
+  },
+  "amount": {
+   "pairs": 2,
+   "naive_wrong": 1
+  }
+ }
+}

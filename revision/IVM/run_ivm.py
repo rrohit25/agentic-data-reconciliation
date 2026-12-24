@@ -78,7 +78,7 @@ def run_seed(n, dests, seed, workers):
                         record_type="turn", n=n, n_dests=dests, seed=seed, session=k,
                         turn=turn, turn_kind=kind, arm=name, strategy=info.get("strategy"),
                         wall_s=wall,
-                        rows_examined=int(acct.get("rows_scanned", 0)),
+                        index_rows=int(acct.get("index_rows", 0)), rows_examined=int(acct.get("rows_scanned", 0)),
                         scan_bytes=int(acct.get("bytes_transferred", 0) + acct.get("digest_bytes", 0)),
                         reused_partitions=int(acct.get("reused_partitions", 0)),
                         cls_f1=sc["cls_f1"],
@@ -133,7 +133,7 @@ def cross_partition_case():
         local_ag = compare_residues(res, local)
         row = dict(
             record_type="cross_partition", arm=name, phase=phase,
-            wall_s=wall, rows_examined=int(acct.get("rows_scanned", 0)),
+            wall_s=wall, index_rows=int(acct.get("index_rows", 0)), rows_examined=int(acct.get("rows_scanned", 0)),
             scan_bytes=int(acct.get("bytes_transferred", 0) + acct.get("digest_bytes", 0)),
             agree_fresh=ag["agree_fresh"],
             agree_partition_local_rerun=local_ag["agree_fresh"],
