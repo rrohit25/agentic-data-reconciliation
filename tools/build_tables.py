@@ -12,6 +12,7 @@ TABLE_SOURCES.md with a sha256 for every source file.
 from __future__ import annotations
 
 import math
+import re
 import hashlib
 import json
 import statistics
@@ -23,6 +24,11 @@ OUT_DIR = ROOT / "generated"
 SOURCES_MD = ROOT / "TABLE_SOURCES.md"
 
 APPROVED = [
+    "run_sql_pair.py","score_sql_pair.py","revision/paired/replies.jsonl",
+    "revision/paired/summary.json","revision/paired/protocol.md",
+    "revision/paired/protocol.sha256",
+    "revision/window/cloud/source_before/recon/engine.py",
+    "revision/window/cloud/source_before/recon/mv_baseline.py",
     "revision/window/cloud/e8_e8_aligned_10m_s7_seed7.completion.json",
     "revision/window/cloud/e8_e8_aligned_10m_s7_seed7.jsonl",
     "revision/window/cloud/e8_e8_aligned_10m_s8_seed8.completion.json",
@@ -82,18 +88,18 @@ APPROVED = [
 ]
 
 HISTORICAL_NOTE = {
-    "results/perf.jsonl": "Tables 4--7 (planted counts, turn-1 ratios, follow-ups, latency). Audited; not rewritten by this script.",
+    "results/perf.jsonl": "Tables A1--A4 (planted counts, turn-1 ratios, follow-ups, latency). Audited; not rewritten by this script.",
     "results/scaling.jsonl": "Figure 5 worker sweep, seed 7, three systems.",
-    "results/spark.jsonl": "Tables 8--9, single-host Spark, seed 7.",
-    "results/spark_gcp.jsonl": "Table 10 warm 1M and retail rows, seed 7.",
-    "results/spark_gcp_large.jsonl": "Table 10 10M rows, seed 7, sessions 0 and 1.",
-    "results/h4.jsonl": "Table 11 medium bound sweep.",
-    "results/h4_large.jsonl": "Table 11 large bound sweep.",
-    "results/h4_robust.jsonl": "Table 12 heavy tail, seeds 7, 8, and 9.",
+    "results/spark.jsonl": "Tables A5--A6, single-host Spark, seed 7.",
+    "results/spark_gcp.jsonl": "Table A7 warm 1M and retail rows, seed 7.",
+    "results/spark_gcp_large.jsonl": "Table A7 10M rows, seed 7, sessions 0 and 1.",
+    "results/h4.jsonl": "Table A8 medium bound sweep.",
+    "results/h4_large.jsonl": "Table A8 large bound sweep.",
+    "results/h4_robust.jsonl": "Table A9 heavy tail, seeds 7, 8, and 9.",
     "results/adversarial.jsonl": "Drift paragraph and Figure 2.",
-    "results/datadiff.jsonl": "Table 13.",
-    "results/h1_qwen.jsonl": "Tables 14--16, qwen2.5-coder generated suite. Other model files are the same study.",
-    "results/h1_human_qwen.jsonl": "Table 17 author-written suite. Not the structured-output rescore.",
+    "results/datadiff.jsonl": "Table A10.",
+    "results/h1_qwen.jsonl": "Tables A11--A13, qwen2.5-coder generated suite. Other model files are the same study.",
+    "results/h1_human_qwen.jsonl": "Table A14 author-written suite. Not the structured-output rescore.",
 }
 
 
@@ -195,7 +201,11 @@ def e8_rows():
     h = hashlib.sha256()
     for path in core:
         h.update(path.relative_to(ROOT).as_posix().encode() + bytes(1))
-        h.update(path.read_bytes())
+        # The two local fixes postdate the distributed benchmark.
+        rel = path.relative_to(ROOT).as_posix()
+        measured = ROOT/"revision/window/cloud/source_before"/rel if rel in (
+            "recon/engine.py", "recon/mv_baseline.py") else path
+        h.update(measured.read_bytes())
     launcher = hashlib.sha256((ROOT/"revision/infra/e8_preflight_launch.py").read_bytes()).hexdigest()
     arms = {"full_batch", "conv_locked", "always_rerun", "mv_full_refresh", "proposed_record", "proposed"}
     turns = ["t1_initial","t2_narrow_amount","t3_narrow_dest","t4_delay_bound",
@@ -250,6 +260,37 @@ def e8_cell(by_seed, arm, turn, field):
 
 def tex_escape(text):
     return text.replace("_", r"\_")
+
+
+def main_numbers(text):
+    # Preserve the legacy study IDs internally. The earlier results are now Appendix A.
+    return re.sub(r"\\setcounter\{table\}\{(\d+)\}",
+                  lambda m: r"\setcounter{table}{" + str(int(m[1])-14) + "}",text)
+
+
+def paired_tex():
+    scores = json.loads((ROOT/"revision/paired/summary.json").read_text())
+    replies = load_jsonl(ROOT/"revision/paired/replies.jsonl")
+    if scores["gold_execution_checks"] != 146 or len(replies) != 400:
+        raise ValueError("Incomplete SQL control")
+    keys = {(r["suite"],r["id"],r["arm"]) for r in replies}
+    if len(keys) != 400 or len({r["digest"] for r in replies}) != 1:
+        raise ValueError("Duplicate or mixed paired run")
+    rows = []
+    for name,suite,n in (("Author","human",60),("Template","generated",140)):
+        d = scores["suites"][suite]
+        if d["both"]+d["slots_only"]+d["sql_only"]+d["neither"] != n:
+            raise ValueError("Paired outcomes do not sum to suite size")
+        for arm in ("slots","sql"):
+            ids = {i for s,i,a in keys if s==suite and a==arm}
+            if len(ids)!=n or any((suite,i,other) not in keys for i in ids for other in ("slots","sql")):
+                raise ValueError("Unpaired responses")
+            if d["n_"+arm]!=n or d["both"]+d[arm+"_only"]!=d[arm+"_exact"]:
+                raise ValueError("Paired counts disagree")
+        vals = [d[k] for k in ("slots_exact","sql_exact","slots_only","sql_only","slots_result","sql_result")]
+        rows.append(" & ".join(map(str,[name,n]+vals)))
+    return table(27, "Matched grammar control. Counts include clarification and refusal. Slots only and SQL only count paired wins on the primary criterion. The last two columns use key-set agreement for executable cases.",
+                 "lrrrrrrr","Suite & Questions & Slots exact & SQL exact & Slots only & SQL only & Slots secondary & SQL secondary",rows,r"\label{tab:pair}")
 
 
 def build():
@@ -348,18 +389,20 @@ def build():
     tex.append(e6_tex())
     tex.append(e8_tex(e8, session, arms, turns))
     tex.append(ivm_tex())
-    (OUT_DIR / "revision_tables.tex").write_text("\n".join(tex) + "\n")
+    tex.append(paired_tex())
+    (OUT_DIR / "revision_tables.tex").write_text(main_numbers("\n".join(tex)) + "\n")
     parts = {
         "e1_table.tex": e1_tex(e1),
         "e1_qwen_table.tex": e1_qwen_tex(qwen),
         "e2_table.tex": e2_tex(e2),
         "e4_table.tex": e4_tex(by_fault),
         "e6_table.tex": e6_tex(),
+        "sql_table.tex": paired_tex(),
         "ivm_table.tex": ivm_tex(),
         "e8_tables.tex": e8_tex(e8, session, arms, turns),
     }
     for name, body in parts.items():
-        (OUT_DIR / name).write_text("% Generated by tools/build_tables.py. Do not edit by hand.\n" + body.strip() + "\n")
+        (OUT_DIR / name).write_text("% Generated by tools/build_tables.py. Do not edit by hand.\n" + main_numbers(body.strip()) + "\n")
 
     lines = [
         "# Table sources",
@@ -374,7 +417,7 @@ def build():
         note = HISTORICAL_NOTE.get(rel, "Revision table input.")
         lines.append(f"| `{rel}` | `{sha256(path)}` | {note} |")
     lines.append("")
-    lines.append("E3 outside-writer results are `revision/E3_kit/incoming_results/E3_RESULTS.md`, scored from `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl`. Table 19 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 18.")
+    lines.append("E3 outside-writer results are `revision/E3_kit/incoming_results/E3_RESULTS.md`, scored from `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl`. Table 5 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 4.")
     lines.append("")
     SOURCES_MD.write_text("\n".join(lines))
     print(f"wrote {OUT_DIR / 'revision_tables.tex'}")
@@ -641,7 +684,7 @@ def e6_tex():
     for f,counts in [("ref48.json",(25,23)),("ref300.json",(168,132))]:
         r=json.loads((d/f).read_text())
         if (r["safe_pairs"],r["unsafe_pairs"])!=counts or r["unsafe_accepted"] or r["safe_mismatch"]: raise ValueError(f)
-    if "41 passed," not in (d/"suite.log").read_text(): raise ValueError("Test count")
+    if "44 passed," not in (d/"suite.log").read_text(): raise ValueError("Test count")
     drift=load_jsonl(d/"drift.jsonl")
     if len(drift)!=1100 or len({tuple(a[k] for k in ("workload","seed","drift_rate","session","system","turn","guard")) for a in drift})!=1100 or sum(r["guard"]=="on" and r["cls_f1"]==1 for r in drift)!=550: raise ValueError("Drift coverage")
     spark=load_jsonl(d/"spark1m.jsonl")
@@ -650,13 +693,13 @@ def e6_tex():
 \begin{table*}[!t]
 \setcounter{table}{21}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Local verification after the window repair. The test suite includes separate emulator and Spark checks of an update beyond the cached hours and a duplicate outside the visible window.}
+\caption{Local checks include the window, amount, delay-context and orphan regressions. The refinement generator and pair seeds were 17 and 42, respectively. The 1M Spark check predates the three local regressions. The test suite includes separate emulator and Spark checks of an update beyond the cached hours and a duplicate outside the visible window.}
 \centering\footnotesize
 \begin{tabular}{ll}
 \toprule
 Check & Result \\
 \midrule
-Local test suite & 41 passed, including five Spark tests \\
+Local test suite & 44 passed, including five Spark tests \\
 Residue comparison in the refinement test & destination, transaction, class, partition, cents, merchant, service \\
 48 pairs & 25 refining, 0 mismatches, 23 non-refining, 0 accepted \\
 300 pairs & 168 refining, 0 mismatches, 132 non-refining, 0 accepted \\
@@ -698,7 +741,7 @@ def e8_tex(e8, session, arms, turns):
         wall=[f"{value(arm,'wall_s'):.2f}" for arm in ["proposed","mv_full_refresh","proposed_record","full_batch"]]
         reads=[f"{value(arm,'input_bytes')/1e6:.1f}" for arm in ["proposed","mv_full_refresh"]]
         detail.append(" & ".join([label]+wall+reads))
-    return result+"\n"+table(24,"Nonfilter turns of Table 23. The view uses full refresh. The two bound changes use record comparison with partition reuse in both guarded arms.","lrrrrrr","Turn & Adaptive (s) & View (s) & Record + reuse (s) & Full scan (s) & Adaptive input MB & View input MB",detail)
+    return result+"\n"+table(24,"Nonfilter turns of Table 9. The view uses full refresh. The two bound changes use record comparison with partition reuse in both guarded arms.","lrrrrrr","Turn & Adaptive (s) & View (s) & Record + reuse (s) & Full scan (s) & Adaptive input MB & View input MB",detail)
 
 
 def ivm_tex():
@@ -723,7 +766,7 @@ def ivm_tex():
         q=[r for r in raw if r["record_type"]=="cross_partition" and r["arm"]==arm]
         if len(q)!=2: raise ValueError("Missing drift fixture")
         rows.append(f"Drift fixture & {name} & -- & -- & -- & -- & {sum(r['agree_fresh'] for r in q)}/2")
-    return table(26,"Local comparison on 1M rows, two destinations, seeds 7, 11 and 19. Scan rows and logical MB exclude the shared driver index. Index rows count source and destination entries per pair on first build. Record plus reuse runs before the proposed arm and warms the index. Agreement uses fresh execution for the session and a global key join for the two fixture phases.","llrrrrr","Scenario & Arm & Wall (ms) & Scan rows & Index rows & Logical MB & Agree",rows,r"\label{tab:ivm}")
+    return table(26,"Local comparison on 1M rows, two destinations, seeds 7, 11 and 19. Scan rows and logical MB exclude the shared driver index. Index rows count source and destination entries per pair on first build. Record plus reuse runs first among the guarded methods and warms the index. Local timing is descriptive, with concurrent model inference. Agreement uses fresh execution for the session and a global key join for the two fixture phases.","llrrrrr","Scenario & Arm & Wall (ms) & Scan rows & Index rows & Logical MB & Agree",rows,r"\label{tab:ivm}")
 
 
 if __name__ == "__main__":

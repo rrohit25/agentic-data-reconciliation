@@ -201,14 +201,15 @@ def run_task(task):
         d_pid = D["hour"].astype(np.int64) * G.SHARDS + D["shard"]
         s_c = np.rint(S["amount"] * 100).astype(np.int64)
         e = S["state"] == G.COMPLETED
-        if amin is not None:
-            e &= s_c >= amin
+        # Compare whole buckets. A source threshold cannot discard an orphan
+        # or suppress a destination whose amount was mistransformed.
+        # Apply the requested threshold in compare_rows after mismatch detection.
         sb = _bucket_of(S["txn_id"], s_pid, b_per, b_off, p0)
         db = _bucket_of(D["txn_id"], d_pid, b_per, b_off, p0)
         hs = _tuple_hash(S["txn_id"][e], s_c[e], S["currency"][e], S["state"][e], S["merchant"][e])
         d_c = canon_amount(D["amount"], tf)
         d_st = D["state"].astype(np.int16) - tf["state_base"]
-        de = np.ones(nd, bool) if amin is None else d_c >= amin
+        de = np.ones(nd, bool)
         hd = _tuple_hash(D["txn_id"][de], d_c[de], D["currency"][de], d_st[de], D["merchant"][de])
         ds_ = _digest(sb[e], hs, nb)
         dd_ = _digest(db[de], hd, nb)
