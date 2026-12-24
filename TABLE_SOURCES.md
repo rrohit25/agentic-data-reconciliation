@@ -4,6 +4,25 @@ Every sha256 is of the file bytes. Historical tables in the manuscript were audi
 
 | File | sha256 | Used for |
 | --- | --- | --- |
+| `revision/window/cloud/e8_e8_aligned_10m_s7_seed7.completion.json` | `abffc9f29df1f2afe0870c81ef5ac64fcb23887b78acc7fb1df8fd6132222e70` | Revision table input. |
+| `revision/window/cloud/e8_e8_aligned_10m_s7_seed7.jsonl` | `6d7989740f96c79bf2e902a00937b41e93c2c86ae31622b034a6fc5bb2a9b6d8` | Revision table input. |
+| `revision/window/cloud/e8_e8_aligned_10m_s8_seed8.completion.json` | `1839f5d1bc1b379189b7092c8b1d1a240f55162655fd02ab7fb241f300f506be` | Revision table input. |
+| `revision/window/cloud/e8_e8_aligned_10m_s8_seed8.jsonl` | `1ae8a7939c036aee47036113d0c321188f14c279f25b7f096ff1447980a50610` | Revision table input. |
+| `revision/window/cloud/e8_e8_aligned_10m_s9_seed9.completion.json` | `706d19799ce5f9dff021c8bf7542a4c38effbca49fec58705bc631e22e127e65` | Revision table input. |
+| `revision/window/cloud/e8_e8_aligned_10m_s9_seed9.jsonl` | `46e1513649b0001b937435459fd5995a724a6a88bd45b520cfaeb80f23e14a83` | Revision table input. |
+| `revision/window/paired.json` | `7e5cb38754436fec2bad65e05b6d0f53e8cdb48f94f5b75f0a4bb20fe3dfbe7f` | Revision table input. |
+| `revision/window/spark1m_before_digest.jsonl` | `a1f1227ab681b531b6d7f6c7b529632625cb99fa2fb73ba2ac9827aacfdf3044` | Revision table input. |
+| `revision/window/replay.json` | `8ce71f8c4e5acb9741eb94ed763dfae135c180417cddebd3b2cb0650c91aecd2` | Revision table input. |
+| `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl` | `2af2f00fc06ae652316bf9b83678eb49e3f1de48b778a8768b1d353cdcad47fc` | Revision table input. |
+| `tools/replay_conversations.py` | `299ae5810ec14add6f563630d0dcb317caee017998fa13862fd423190b1daac9` | Revision table input. |
+| `revision/window/ref48.json` | `24ce2922aeec0b83370f7eaaaa94247284cb85c310492722c87f8c9510ca1741` | Revision table input. |
+| `revision/window/ref300.json` | `85f30cd1fc565ffe6c8ddd788b7e8bc8dc01abf9fa8f392684b08e3b481e1104` | Revision table input. |
+| `revision/window/suite.log` | `d4dabaaa88819f0d876bc2ec7beb8d5b23f59278f73c0b03e988184c1bd42f0e` | Revision table input. |
+| `revision/window/spark1m.jsonl` | `ebf41c0014a914fade8a3e0deaf6bde4eef2d112bbaeec5beb36b3818115936a` | Revision table input. |
+| `revision/window/spark1m_summary.json` | `c993eca38467ca388b8c8807a710932f13c752fbdb3e5af46e65c70dc60293d0` | Revision table input. |
+| `revision/window/e2.jsonl` | `27d47b0b0f918d5058df8701b8fff4331cc03f5677f015fa7accbc9b5169f8a1` | Revision table input. |
+| `revision/window/ivm_local.jsonl` | `4e751a0817f21ae64c2ff4a1fd3af218674ac8a7bb23aa3a02df16aff9a7d735` | Revision table input. |
+| `revision/window/drift.jsonl` | `ee26808d0017b1ec1409082fc628a1fb6683b7337c75f6fc57fbd010a4e410bc` | Revision table input. |
 | `revision/E1/human.jsonl` | `01f6829489148afde44b2e4252f4d54f6808a8249095b217f6de1fc4a3e1f702` | Revision table input. |
 | `revision/E1/template.jsonl` | `cdecfe89509080a5236b24ba3f3d0fb4f43b79ee2ae06430b67ded10c067485a` | Revision table input. |
 | `revision/E1/pilot.jsonl` | `bc6978dee59bbd20ef347992ed8c88d9f8198a7b18adc2f32936c4ffc3e9dbd1` | Revision table input. |
@@ -27,7 +46,6 @@ Every sha256 is of the file bytes. Historical tables in the manuscript were audi
 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.jsonl` | `1b3209fa91bc7338a6ebe12e3e87bd6f725a3c28613fca4e07ef01cf6d7b8cf3` | Revision table input. |
 | `revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.completion.json` | `8465c759f4e0ebb57593644cf47eaded24c6a3285de6b2152cae63e51dcb10f5` | Revision table input. |
 | `revision/E3_kit/incoming_results/E3_RESULTS.md` | `c7e7424fa0d3773616da59db4289a79e2a1bdf72fd7ffd83073f4e00eccea2c8` | Revision table input. |
-| `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl` | `2af2f00fc06ae652316bf9b83678eb49e3f1de48b778a8768b1d353cdcad47fc` | Revision table input. |
 | `results/perf.jsonl` | `eb4a40c1f44bcb8c503fb4fd5b863025be721a48114d42893add4dc3a849504c` | Tables 4--7 (planted counts, turn-1 ratios, follow-ups, latency). Audited; not rewritten by this script. |
 | `results/spark.jsonl` | `a1b128b498c58ba5e04ccc505f61dab56e419c92ca14381658b1ded48aae2e9d` | Tables 8--9, single-host Spark, seed 7. |
 | `results/spark_gcp.jsonl` | `a480f5d49f14e8e7bedb5e5b3bc10c1d0f5dfe6141aac08ed1c1df0c8b9b40fc` | Table 10 warm 1M and retail rows, seed 7. |
@@ -40,7 +58,5 @@ Every sha256 is of the file bytes. Historical tables in the manuscript were audi
 | `results/scaling.jsonl` | `9803972945cf13366200fcc3d95648592a1174dad651275b174998980254b8d6` | Figure 5 worker sweep, seed 7, three systems. |
 | `results/h1_qwen.jsonl` | `13ad89deb1f825b8c2f01a94dc1aaa6b23fc7986313c5699c4a0443fdc5c82f0` | Tables 14--16, qwen2.5-coder generated suite. Other model files are the same study. |
 | `results/h1_human_qwen.jsonl` | `cc81680699d7418839a1d8b56052d6af31ed072632dab9ae7c54c46421b02078` | Table 17 author-written suite. Not the structured-output rescore. |
-| `revision/IVM/ivm_local.jsonl` | `0c757e5d6fef6e018c91ac18bf4f5eb39b80ff720b45d48aff44e132daf6015c` | Table 26, local partition-level incremental view. |
-| `revision/IVM/IVM_RESULTS.md` | `3626fc030d3a9f9d5dd4de0262cd563257430cb42ee9ac6cedb45eab0808d6bf` | Table 26 summary. |
 
 E3 outside-writer results are `revision/E3_kit/incoming_results/E3_RESULTS.md`, scored from `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl`. Table 19 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 18.

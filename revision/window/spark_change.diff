@@ -1,0 +1,23 @@
+--- a/spark_recon.py
++++ b/spark_recon.py
+@@ -405,7 +405,8 @@
+ 
+ 
+ def _tuple_hash(cols):
+-    return F.xxhash64(*cols)
++    # Canonicalize both projections identically. Spark distinguishes INT and LONG.
++    return F.xxhash64(*(col.cast("long") for col in cols))
+ 
+ 
+ def digest_compare(spark, sp, dp, tf, hours, T, bound, counts, pids=None, timers=None):
+@@ -442,7 +443,9 @@
+ 
+     # Second cache holds the hashes so mismatched buckets are not re-read from Parquet.
+     s, d = s.persist(), d.persist()
+-    ds, dd = dig(s, "s"), dig(d, "d")
++    # Only completed billing rows are expected at the destination. Keep all
++    # raw rows in s2 so a destination for an ineligible key is UNRESOLVED.
++    ds, dd = dig(s.where(F.col("completed")), "s"), dig(d, "d")
+     bad = ds.join(dd, ["pid", "bucket"], "full_outer").where(
+         F.col("slo").isNull() | F.col("dlo").isNull() | (F.col("slo") != F.col("dlo")) | (F.col("shi") != F.col("dhi"))
+         | (F.col("sn") != F.col("dn"))).select("pid", "bucket").cache()

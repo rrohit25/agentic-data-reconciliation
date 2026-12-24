@@ -42,11 +42,14 @@ def apply_spec_filter(res, spec, dest_index):
     return E.filter_residue(res, keep)
 
 
-def _key_lookup(store, keys, cols):
+def _ensure_index(store):
     """Point lookup by primary key (all rows with that key), using a lazily built key index."""
     if getattr(store, "_key_sorted", None) is None:
         store._key_order = np.argsort(store.cols["txn_id"], kind="stable")
         store._key_sorted = store.cols["txn_id"][store._key_order]
+
+def _key_lookup(store, keys, cols):
+    _ensure_index(store)
     lo = np.searchsorted(store._key_sorted, keys, side="left")
     hi = np.searchsorted(store._key_sorted, keys, side="right")
     idx = store._key_order[np.concatenate([np.arange(a, b) for a, b in zip(lo, hi)])] if len(keys) else np.zeros(0, np.int64)
@@ -55,6 +58,36 @@ def _key_lookup(store, keys, cols):
 
 # A key probe sends the txn_id and, on a miss, receives a marker of the same width.
 PROBE_KEY_BYTES = 8
+
+
+def _drift_keys(src, dst):
+    """Find *all* source keys with a copy outside their source partition.
+
+    A matching local copy can hide a duplicate, leaving no residue to probe.
+    Stores are immutable per install. Build once per source/destination pair,
+    independently of the current query. A single billing row per key is required.
+    """
+    if getattr(dst, "_drift_source", None) is src:
+        return dst._drift_keys, 0
+    _ensure_index(src)
+    _ensure_index(dst)
+    found = []
+    if len(src._key_sorted):
+        for start in range(0, len(dst._key_sorted), 262144):
+            keys = dst._key_sorted[start:start + 262144]
+            pos = np.minimum(np.searchsorted(src._key_sorted, keys), len(src._key_sorted)-1)
+            si, di = src._key_order[pos], dst._key_order[start:start + len(keys)]
+            different = ((src.cols["hour"][si] != dst.cols["hour"][di]) |
+                         (src.cols["shard"][si] != dst.cols["shard"][di]))
+            found.append(keys[different & (src._key_sorted[pos] == keys)])
+    dst._drift_keys = np.unique(np.concatenate(found)) if found else np.zeros(0, np.int64)
+    dst._drift_source = src
+    return dst._drift_keys, len(src._key_sorted) + len(dst._key_sorted)
+
+
+def dependency_token(dests, versions):
+    """The key index can reach any partition, including a previously absent copy."""
+    return tuple((name, versions[name].tobytes()) for name in ("billing", *sorted(dests)))
 
 
 def drift_guard(res, spec, ctx):
@@ -79,13 +112,19 @@ def drift_guard(res, spec, ctx):
     keep = np.ones(len(res["txn_id"]), bool)
     parts = []
     src = E.STORES["billing"]
-    for dn, di in ctx.dest_index.items():
+    acct.update(index_rows=0, drift_destinations=[])
+    for dn in spec.dests:
+        di = ctx.dest_index[dn]
+        drift, scanned = _drift_keys(src, E.STORES[dn])
+        acct["index_rows"] += scanned
+        if len(drift):
+            acct["drift_destinations"].append(dn)
         m_dest = res["dest"] == di
         m_miss = m_dest & (res["cls"] == G.MISSING)
         m_orph = m_dest & (res["cls"] == G.UNRESOLVED) & (res["service"] == -1)
         miss_k = np.unique(res["txn_id"][m_miss]) if m_miss.any() else np.zeros(0, np.int64)
         orph_k = np.unique(res["txn_id"][m_orph]) if m_orph.any() else np.zeros(0, np.int64)
-        if not len(miss_k) and not len(orph_k):
+        if not len(miss_k) and not len(orph_k) and not len(drift):
             continue
         d_hit = _key_lookup(E.STORES[dn], miss_k, ("txn_id",))["txn_id"]
         s_hit = _key_lookup(src, orph_k, ("txn_id",))["txn_id"]
@@ -99,7 +138,7 @@ def drift_guard(res, spec, ctx):
         acct["probe_bytes"] += probe_bytes
         acct["bytes_transferred"] += probe_bytes
         acct["remote_calls"] += 2
-        K = np.union1d(found_d, found_s)
+        K = np.union1d(drift, np.union1d(found_d, found_s))
         if not len(K):
             continue
         s = _key_lookup(src, K, E.SRC_COLS)
@@ -307,7 +346,8 @@ class CDCRules(System):
 class Proposed(System):
     name = "proposed"
 
-    def __init__(self, digest_mode="adaptive"):
+    def __init__(self, digest_mode="adaptive", *, guard=True):
+        self.guard = guard
         self.digest_mode = digest_mode          # adaptive | always | never
         if digest_mode != "adaptive":
             self.name = f"proposed_digest_{digest_mode}"
@@ -322,12 +362,14 @@ class Proposed(System):
     def _snapshot_current(self):
         if self.last_token is None or self.last_spec is None:
             return False
-        p0, p1 = (int(x) for x in self.last_spec.pid_range())
-        return snapshot_token(self.last_spec.dests, p0, p1) == self.last_token
+        return self._dependencies(self.last_spec) == self.last_token
 
     def _remember_snapshot(self, spec):
-        p0, p1 = (int(x) for x in spec.pid_range())
-        self.last_token = snapshot_token(spec.dests, p0, p1)
+        self.last_token = self._dependencies(spec)
+
+    @staticmethod
+    def _dependencies(spec):
+        return dependency_token(spec.dests, {k: v.version for k, v in E.STORES.items()})
 
     def _bucket_size(self, d):
         p = max(self.defect_rate.get(d, DEFAULT_DEFECT_PRIOR), 1e-5)
@@ -390,13 +432,24 @@ class Proposed(System):
         # Repair those keys before the residue is cached as last_res. Probe bytes are
         # charged even when the lookup finds nothing (request + empty response).
         t_guard = time.perf_counter()
-        r, gacct = drift_guard(r, spec, ctx)
+        if self.guard:
+            r, gacct = drift_guard(r, spec, ctx)
+        else:  # only for the adversarial off/on ablation
+            gacct = dict(drift_destinations=[], index_rows=0, rows_transferred=0,
+                         bytes_transferred=0, remote_calls=0, probe_bytes=0,
+                         key_probes=0, rematched=0)
+        # A partition slice can include a match against a different partition.
+        # Do not retain such pre-guard slices after a moved copy disappears.
+        if gacct["drift_destinations"]:
+            self.cache.entries = {k: v for k, v in self.cache.entries.items()
+                                  if k[0] not in gacct["drift_destinations"]}
         guard_s = time.perf_counter() - t_guard
         self.last_spec, self.last_res, self.last_T = spec, r, ctx.T
         self._remember_snapshot(spec)
         strat = ("digest" if use_digest else "record") + ("+reuse" if reused else "")
         extra = dict(
             reused_partitions=reused,
+            index_rows=gacct["index_rows"],
             rows_transferred=gacct["rows_transferred"],
             bytes_transferred=gacct["bytes_transferred"],
             remote_calls=gacct["remote_calls"],

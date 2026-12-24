@@ -16,6 +16,11 @@ import numpy as np
 from recon import gen as G, engine as E, systems as S
 
 
+def multiset(res):
+    from collections import Counter
+    return Counter(zip(*(res[k].tolist() for k in ("dest","txn_id","cls","pid","cents","service","merchant"))))
+
+
 def keyset(res):
     return set(zip(res["dest"].tolist(), res["txn_id"].tolist(), res["cls"].tolist()))
 
@@ -95,7 +100,7 @@ def main():
                 got, _, info = prop.turn(new, ctx)
                 want, _, _ = exact.turn(new, ctx)
                 summary["safe_pairs"] += 1
-                if keyset(got) != keyset(want):
+                if multiset(got) != multiset(want):
                     summary["safe_mismatch"] += 1
                     print("SAFE MISMATCH", old, new, info, len(keyset(got) ^ keyset(want)))
             else:
@@ -107,14 +112,15 @@ def main():
                     summary["unsafe_accepted"] += 1
                     print("UNSAFE ACCEPTED", kind, old, new)
                 naive = keyset(S.apply_spec_filter(old_res, new, ctx.dest_index))
-                want = keyset(exact.turn(new, ctx)[0])
+                fresh = exact.turn(new, ctx)[0]
+                want = keyset(fresh)
                 if naive != want:
                     summary["unsafe_naive_wrong"] += 1
                     bk["naive_wrong"] += 1
                     summary["unsafe_naive_missed_rows"] += len(want - naive)
                     summary["unsafe_naive_extra_rows"] += len(naive - want)
                 got, _, _ = prop.turn(new, ctx)
-                if keyset(got) != want:
+                if multiset(got) != multiset(fresh):
                     summary["safe_mismatch"] += 1
                     print("PROPOSED WRONG ON UNSAFE PAIR", kind, old, new)
         pool.close()

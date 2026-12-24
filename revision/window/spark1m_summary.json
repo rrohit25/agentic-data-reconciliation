@@ -1,0 +1,11 @@
+{
+  "status": "PASSED",
+  "rows": 42,
+  "unique_rows": 42,
+  "code_sha256": "1a6f904c10b5675b575a8e59dbb63f8324050c3c060464d5bd6566d046517969",
+  "seed": 7,
+  "run_id": "aligned1m",
+  "original_jsonl_sha256": "41c0b7a4c505b80ceab8b7f398d32e3e5bf122178e231f74fb94dd472f3e713d",
+  "export_jsonl_sha256": "ebf41c0014a914fade8a3e0deaf6bde4eef2d112bbaeec5beb36b3818115936a",
+  "mismatches": 0
+}

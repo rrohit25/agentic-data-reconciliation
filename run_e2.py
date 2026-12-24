@@ -41,7 +41,7 @@ RTT_S = 0.001
 ACCT_KEYS = (
     "rows_scanned", "rows_transferred", "bytes_transferred", "digest_bytes", "remote_calls",
     "digest_partitions", "digest_clean_partitions", "record_partitions", "cpu_s",
-    "work_bytes_peak", "reused_partitions", "probe_bytes", "key_probes",
+    "index_rows", "work_bytes_peak", "reused_partitions", "probe_bytes", "key_probes",
 )
 ARM_ORDER = ("mv_full_refresh", "proposed", "always_rerun")
 ARM_LABEL = {
@@ -337,10 +337,10 @@ def summarize(path, md_path):
     lines.append("")
     lines.append("## Commands")
     lines.append("")
-    lines.append("Run from `.`.")
+    lines.append("Run from `the artifact root`.")
     lines.append("")
     lines.append("```")
-    py = ".venv/bin/python"
+    py = os.path.join(ROOT, ".venv", "bin", "python")
     if runs:
         for r in runs:
             argv = r["argv"]

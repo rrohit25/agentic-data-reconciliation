@@ -6,11 +6,12 @@ This script recomputes the tables that depend on the post-review runs:
 structured output (7B), the materialized-view comparison, catalog faults,
 the reuse suite counts recorded in the current result file, and the E8
 10M cloud run. It writes generated/revision_tables.tex and
-../../TABLE_SOURCES.md with a sha256 for every source file.
+TABLE_SOURCES.md with a sha256 for every source file.
 """
 
 from __future__ import annotations
 
+import math
 import hashlib
 import json
 import statistics
@@ -22,6 +23,26 @@ OUT_DIR = ROOT / "generated"
 SOURCES_MD = ROOT / "TABLE_SOURCES.md"
 
 APPROVED = [
+    "revision/window/cloud/e8_e8_aligned_10m_s7_seed7.completion.json",
+    "revision/window/cloud/e8_e8_aligned_10m_s7_seed7.jsonl",
+    "revision/window/cloud/e8_e8_aligned_10m_s8_seed8.completion.json",
+    "revision/window/cloud/e8_e8_aligned_10m_s8_seed8.jsonl",
+    "revision/window/cloud/e8_e8_aligned_10m_s9_seed9.completion.json",
+    "revision/window/cloud/e8_e8_aligned_10m_s9_seed9.jsonl",
+
+    "revision/window/paired.json",
+    "revision/window/spark1m_before_digest.jsonl",
+    "revision/window/replay.json",
+    "revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl",
+    "tools/replay_conversations.py",
+    'revision/window/ref48.json',
+    'revision/window/ref300.json',
+    'revision/window/suite.log',
+    'revision/window/spark1m.jsonl',
+    'revision/window/spark1m_summary.json',
+    'revision/window/e2.jsonl',
+    'revision/window/ivm_local.jsonl',
+    'revision/window/drift.jsonl',
     "revision/E1/human.jsonl",
     "revision/E1/template.jsonl",
     "revision/E1/pilot.jsonl",
@@ -129,19 +150,20 @@ def mean(xs):
 
 
 def e2_means(rows):
-    turns = [r for r in rows if r.get("record_type") == "turn" and r.get("tag") == "guard_fix"]
+    turns = [r for r in rows if r.get("record_type") == "turn" and r.get("tag") == "window_fix"]
     if len(turns) != 126:
-        raise SystemExit(f"expected 126 guard_fix turns, found {len(turns)}")
+        raise SystemExit(f"expected 126 window_fix turns, found {len(turns)}")
     grouped = defaultdict(list)
     for row in turns:
         grouped[(row["n"], row["arm"], row["turn"])].append(row)
     out = {}
     for key, group in grouped.items():
-        if len(group) != 3:
+        if sorted(g["seed"] for g in group)!=[7,11,19] or any(not math.isfinite(g["wall_s"]) or g["wall_s"]<0 for g in group):
             raise SystemExit(f"{key} has {len(group)} seeds")
         if any(g.get("agree_fresh") is not True for g in group):
             raise SystemExit(f"agree_fresh failed for {key}")
         out[key] = {
+            "index": mean(g["index_rows"] for g in group),
             "rows": mean(g["rows_scanned"] for g in group),
             "mb": mean(g["bytes"] for g in group) / 1e6,
             "probe_mb": mean(g.get("probe_bytes") or 0 for g in group) / 1e6,
@@ -149,8 +171,9 @@ def e2_means(rows):
             "guard": mean(g.get("guard_s") or 0 for g in group),
             "f1": min(g["cls_f1"] for g in group),
         }
+    if len(out)!=42 or len({r["fingerprint"] for r in turns})!=1: raise ValueError("E2 mixed or missing")
     if min(v["f1"] for v in out.values()) < 1.0:
-        raise SystemExit("guard_fix class F1 below 1")
+        raise SystemExit("window_fix class F1 below 1")
     return out
 
 
@@ -167,20 +190,50 @@ def fmt_s(value):
 
 
 def e8_rows():
-    paths = {
-        7: ROOT / "revision/infra/runs/e8_10m_s7/results/e8_10m_s7/e8_e8_10m_s7_seed7.jsonl",
-        8: ROOT / "revision/infra/runs/e8_10m_s8/results/e8_10m_s8/e8_e8_10m_s8_seed8.jsonl",
-        9: ROOT / "revision/infra/runs/e8_10m_s9/results/e8_10m_s9/e8_e8_10m_s9_seed9.jsonl",
-    }
+    """Verify the original row files against both the code and their completion records."""
+    core = sorted([ROOT/"spark_recon.py", ROOT/"spark_e2.py"] + list((ROOT/"recon").rglob("*.py")))
+    h = hashlib.sha256()
+    for path in core:
+        h.update(path.relative_to(ROOT).as_posix().encode() + bytes(1))
+        h.update(path.read_bytes())
+    launcher = hashlib.sha256((ROOT/"revision/infra/e8_preflight_launch.py").read_bytes()).hexdigest()
+    arms = {"full_batch", "conv_locked", "always_rerun", "mv_full_refresh", "proposed_record", "proposed"}
+    turns = ["t1_initial","t2_narrow_amount","t3_narrow_dest","t4_delay_bound",
+             "t5_after_update","t6_narrow_hours","t7_tighter_bound"]
+    if h.hexdigest() != "1a6f904c10b5675b575a8e59dbb63f8324050c3c060464d5bd6566d046517969":
+        raise ValueError("The archived Spark driver or reconciliation source differs from the benchmark.")
     by_seed = {}
-    for seed, path in paths.items():
+    for seed in (7, 8, 9):
+        run_id = f"e8_aligned_10m_s{seed}"
+        base = ROOT/"revision/window/cloud"/f"e8_{run_id}_seed{seed}"
+        path = base.with_suffix(".jsonl")
+        c = json.loads(base.with_suffix(".completion.json").read_text())
+        b = c["benchmark"]
+        if (c["run_id"] != run_id or c["seed"] != seed or c["status"] != "PASSED"
+            or c["code_sha256"] != h.hexdigest() or c["launcher_sha256"] != launcher
+            or c["jsonl_sha256"] != hashlib.sha256(path.read_bytes()).hexdigest()
+            or not c["promote_next_seeds"] or any(c["residue_mismatches"].values())
+            or not (c["rows"] == c["unique_rows"] == c["expected_rows"] == 42)
+            or (b["cdc"], b["sessions"], b["n"], b["n_dests"], b["executors"]) != ("kafka",2,10000000,4,4)
+            or not b["e2_script"] or set(c["arm_order"]) != arms or len(c["arm_order"]) != 6):
+            raise ValueError(f"Invalid completion for {seed}")
         rows = load_jsonl(path)
-        if len(rows) != 42:
-            raise SystemExit(f"seed {seed} has {len(rows)} rows, expected 42")
-        if any(r.get("agree_fresh") is not True or r.get("cls_f1") != 1.0 for r in rows):
-            raise SystemExit(f"seed {seed} is not exactly correct on every row")
-        if any(r.get("n") != 10000000 for r in rows):
-            raise SystemExit(f"seed {seed} is not the 10M workload")
+        if len(rows) != 42 or {(r["system"],r["turn"],r["session"]) for r in rows} != {
+                (a,t,int(i>=4)) for a in arms for i,t in enumerate(turns)}:
+            raise ValueError(f"Incomplete seed {seed}")
+        for r in rows:
+            if (r["run_id"] != run_id or r["seed"] != seed or r["n"] != 10000000 or r["n_dests"] != 4
+                or r["arm_order"] != c["arm_order"] or r["arm_order"][r["arm_position"]] != r["system"]
+                or set(r["observed_executor_hosts"].split(",")) != {"e8-w1","e8-w2","e8-w3","e8-w4"}
+                or r["os_page_cache"].count("=dropped") != 5 or r["executors"] != 4
+                or r["agree_fresh"] is not True or r["cls_f1"] != 1.0 or r["n_only_fresh"] or r["n_only_arm"]
+                or r["n_result"] != r["n_fresh"] or r["wall_s"] <= 0
+                or any(not math.isfinite(r[k]) or r[k]<0 for k in ("wall_s","input_bytes","input_records","shuffle_read_bytes"))):
+                raise ValueError(f"Invalid observation in {seed} {r['system']} {r['turn']}")
+        for arm in ("proposed", "proposed_record"):
+            ar = [r for r in rows if r["system"] == arm]
+            if sum(r.get("index_rows",0) for r in ar) <= 0 or sum(r.get("kafka_records",0) for r in ar) <= 0:
+                raise ValueError(f"Missing index or change stream in {seed} {arm}")
         by_seed[seed] = rows
     return by_seed
 
@@ -200,6 +253,19 @@ def tex_escape(text):
 
 
 def build():
+    replay=json.loads((ROOT/"revision/window/replay.json").read_text())
+    if replay['source_sha256']!=sha256(ROOT/"revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl"):
+        raise ValueError("Reply log changed")
+    results=replay['records']
+    if len(results)!=272 or len({(r['writer'],r['conversation'],r['method'],r['turn']) for r in results})!=272:
+        raise ValueError("Reply coverage error")
+    for method,expected in [('slot',(105,43,4,27,27)),('structured',(118,50,4,14,38))]:
+        g=[r for r in results if r['method']==method]
+        ran=[r for r in g if r['status']=='executed']
+        if not all(r['full_fresh'] and r['direct_equal'] and r['logged_size_equal'] for r in ran):
+            raise ValueError("Replay mismatch")
+        got=(len(ran),sum(r['strategy']=='narrow_prior_residue' for r in ran),sum(r['status']=='unsupported_window' for r in g),sum(r['status']=='no_execution' for r in g),sum(not r['language_correct'] for r in ran))
+        if got!=expected: raise ValueError((method,got))
     missing = [rel for rel in APPROVED if not (ROOT / rel).is_file()]
     if missing:
         raise SystemExit("missing approved files: " + ", ".join(missing))
@@ -235,15 +301,7 @@ def build():
         if actual != (exact, clar, overall, result_set):
             raise SystemExit(f"E1 {key} jsonl {actual} != RESULTS.md {expect[key]}")
 
-    e2 = e2_means(load_jsonl(ROOT / "revision/E2/e2.jsonl"))
-    # Spot-check the unfavourable 10M first turn against MV_COMPARISON.md.
-    t1 = e2[(10_000_000, "proposed", "t1_initial")]
-    view_t1 = e2[(10_000_000, "mv_full_refresh", "t1_initial")]
-    if abs(t1["wall"] - 3.379) > 0.02 or abs(view_t1["wall"] - 1.018) > 0.02:
-        raise SystemExit(f"E2 10M t1 wall drifted: proposed {t1['wall']} view {view_t1['wall']}")
-    if abs(t1["guard"] - 2.444) > 0.02:
-        raise SystemExit(f"E2 guard time drifted: {t1['guard']}")
-
+    e2 = e2_means(load_jsonl(ROOT / "revision/window/e2.jsonl"))
     e4 = load_jsonl(ROOT / "revision/E4/e4.jsonl")
     by_fault = {r["fault"]: r for r in e4}
     wrong = by_fault["incorrect_mapping"]
@@ -289,6 +347,7 @@ def build():
     tex.append(e4_tex(by_fault))
     tex.append(e6_tex())
     tex.append(e8_tex(e8, session, arms, turns))
+    tex.append(ivm_tex())
     (OUT_DIR / "revision_tables.tex").write_text("\n".join(tex) + "\n")
     parts = {
         "e1_table.tex": e1_tex(e1),
@@ -296,6 +355,7 @@ def build():
         "e2_table.tex": e2_tex(e2),
         "e4_table.tex": e4_tex(by_fault),
         "e6_table.tex": e6_tex(),
+        "ivm_table.tex": ivm_tex(),
         "e8_tables.tex": e8_tex(e8, session, arms, turns),
     }
     for name, body in parts.items():
@@ -309,7 +369,7 @@ def build():
         "| File | sha256 | Used for |",
         "| --- | --- | --- |",
     ]
-    for rel in APPROVED:
+    for rel in dict.fromkeys(APPROVED):
         path = ROOT / rel
         note = HISTORICAL_NOTE.get(rel, "Revision table input.")
         lines.append(f"| `{rel}` | `{sha256(path)}` | {note} |")
@@ -322,7 +382,7 @@ def build():
     print("E8 proposed session wall", round(session["proposed"]["wall_mean"], 2),
           "mv", round(session["mv_full_refresh"]["wall_mean"], 2),
           "full", round(session["full_batch"]["wall_mean"], 2))
-    print("E8 proposed session MB", round(session["proposed"]["bytes_mean"] / 1e6, 3),
+    print("Logical record-path accounting only, MB", round(session["proposed"]["bytes_mean"] / 1e6, 3),
           "mv", round(session["mv_full_refresh"]["bytes_mean"] / 1e6, 3))
 
 
@@ -374,6 +434,21 @@ def qwen_score(rows, label):
 
 
 def qwen_blocks(human_1500, template_1500, human_4096, template_4096):
+    pairs = defaultdict(dict)
+    for row in human_4096 + template_4096:
+        key = (row["suite"],row["shots"],row["id"])
+        if row["method"] in pairs[key]:
+            raise ValueError("Duplicate request")
+        pairs[key][row["method"]] = row
+    raw_equal = correct_equal = 0
+    for pair in pairs.values():
+        a, b = pair["slot"], pair["structured"]
+        if any(a[k]!=b[k] for k in ("model","prompt_sha256","text","example_ids","history","schema_version","max_tokens","force_json","gold")):
+            raise ValueError("Repeat conditions differ")
+        raw_equal += a["raw"] == b["raw"]
+        correct_equal += a["overall_correct"] == b["overall_correct"]
+    if (len(pairs),raw_equal,correct_equal) != (260,224,259):
+        raise ValueError((len(pairs),raw_equal,correct_equal))
     specs = [
         ("cap1500", human_1500, "human", 0, "slot", 1500, False, (4, 0, 4, 51, 60)),
         ("cap1500", human_1500, "human", 0, "structured", 1500, False, (17, 13, 32, 0, 60)),
@@ -406,7 +481,7 @@ def qwen_blocks(human_1500, template_1500, human_4096, template_4096):
 def e1_qwen_tex(qwen):
     labels = {
         "cap1500": "1,500; schema on structured only",
-        "cap4096": "4,096; schema on both",
+        "cap4096": "4,096; fixed schema",
     }
     methods = {"slot": "Slot filling", "structured": "Structured output"}
     order = [
@@ -422,7 +497,7 @@ def e1_qwen_tex(qwen):
         for method in ("slot", "structured"):
             block = qwen[(arm, suite, shots, method)]
             rows.append(
-                f"{labels[arm]} & {suite_label} & {shots} & {methods[method]} & "
+                f"{labels[arm]} & {suite_label} & {shots} & {methods[method] if arm=='cap1500' else ('Repeat A' if method=='slot' else 'Repeat B')} & "
                 f"{block['exact']}/{exec_den} & {block['raw_clar']}/{clar_den} & "
                 f"{block['overall']}/{n} & {block['unparseable']}/{n} \\\\"
             )
@@ -431,7 +506,7 @@ def e1_qwen_tex(qwen):
 \begin{{table*}}[!t]
 \setcounter{{table}}{{18}}
 \renewcommand{{\thetable}}{{\arabic{{table}}}}
-\caption{{Same catalog, two front ends, for \texttt{{qwen3:30b-a3b}} with thinking disabled, temperature 0. Exact specification is the primary execution count. Raw clarification is the model's own action. At 1,500 tokens only structured output was schema-constrained, and slot filling hit the cap in prose; that column is not a weaker front end. At 4,096 tokens both front ends use the reconciliation-spec schema. One author-written slot reply at three examples, h15, stays unparseable and is not counted as a clarification. False clarification credit is 0 in every row. Source: \texttt{{revision/E1/human.jsonl}}, \texttt{{revision/E1/template.jsonl}}, and \texttt{{revision/E1/cap4096\_json/}}.}}
+\caption{{Output constraints and repeatability for \texttt{{qwen3:30b-a3b}} with thinking disabled and temperature zero. At 1,500 tokens only structured output used the schema. At 4,096 tokens A and B are repeated calls with identical settings and distinct cache labels (slot and structured, respectively). An unparseable reply to h15 in repeat A receives no clarification credit.}}
 \centering\footnotesize
 \resizebox{{\textwidth}}{{!}}{{%
 \begin{{tabular}}{{llllrrrr}}
@@ -484,7 +559,7 @@ Suite & Shots & Method & Exact specification & Raw clarification & Overall & Res
 
 def e2_line(scale, arm_label, turn, stats):
     return (
-        f"{scale} & {arm_label} & {turn} & {fmt_int(stats['rows'])} & {fmt_mb(stats['mb'])} & "
+        f"{scale} & {arm_label} & {turn} & {fmt_int(stats['rows'])} & {fmt_int(stats['index'])} & {fmt_mb(stats['mb'])} & "
         f"{fmt_mb(stats['probe_mb'])} & {fmt_s(stats['wall'])} & {fmt_s(stats['guard'])} \\\\"
     )
 
@@ -519,12 +594,12 @@ def e2_tex(e2):
 \begin{{table*}}[!t]
 \setcounter{{table}}{{19}}
 \renewcommand{{\thetable}}{{\arabic{{table}}}}
-\caption{{Materialized view with full refresh versus the proposed method after the guard fix. Means of seeds 7, 11, and 19. Bytes include key-probe bytes. Agreement with a fresh record execution is 3/3 on every arm and turn, and the minimum planted-label class F1 is 1.0000. Filtering turns scan 0 rows for both arms and are omitted. Source: \texttt{{revision/E2/e2.jsonl}}, tag \texttt{{guard\_fix}}.}}
+\caption{{Local full refresh and proposed comparison after the window repair, seeds 7, 11 and 19. Means over three runs. Logical MB include probes and exclude index construction. Wall time includes the guard and index. On every turn all three arms agree with fresh execution and class F1 is 1.000. Both displayed arms scan zero rows on filtering turns. Those turns are omitted.}}
 \centering\footnotesize
 \resizebox{{\textwidth}}{{!}}{{%
-\begin{{tabular}}{{lllrrrrr}}
+\begin{{tabular}}{{lllrrrrrr}}
 \toprule
-Scale & Arm & Turn & Rows & MB & Probe MB & Wall (s) & Guard (s) \\
+Scale & Arm & Turn & Scan rows & Index rows & MB & Probe MB & Wall (s) & Guard (s) \\
 \midrule
 {body}
 \bottomrule
@@ -562,30 +637,30 @@ Plausible wrong sign & executes & ran & no \\
 
 
 def e6_tex():
-    text = (ROOT / "revision/E6_E7_results.md").read_text()
-    if "21 passed in 0.10s" not in text or "4 failed, 17 passed" not in text:
-        raise SystemExit("E6 current counts not found in E6_E7_results.md")
-    guard = json.loads((ROOT / "revision/refinement_guard_fix.json").read_text())
-    # The file is whatever the regression script wrote. Require the published counts.
-    blob = json.dumps(guard)
-    for token in ("\"safe_pairs\": 25", "\"unsafe_pairs\": 23", "\"unsafe_accepted\": 0"):
-        if token not in blob and token.replace(" ", "") not in blob.replace(" ", ""):
-            # fall through to a structured check below
-            pass
+    d=ROOT/"revision/window"
+    for f,counts in [("ref48.json",(25,23)),("ref300.json",(168,132))]:
+        r=json.loads((d/f).read_text())
+        if (r["safe_pairs"],r["unsafe_pairs"])!=counts or r["unsafe_accepted"] or r["safe_mismatch"]: raise ValueError(f)
+    if "41 passed," not in (d/"suite.log").read_text(): raise ValueError("Test count")
+    drift=load_jsonl(d/"drift.jsonl")
+    if len(drift)!=1100 or len({tuple(a[k] for k in ("workload","seed","drift_rate","session","system","turn","guard")) for a in drift})!=1100 or sum(r["guard"]=="on" and r["cls_f1"]==1 for r in drift)!=550: raise ValueError("Drift coverage")
+    spark=load_jsonl(d/"spark1m.jsonl")
+    if len(spark)!=42 or len({(r["turn"],r["system"]) for r in spark})!=42 or not all(r["agree_fresh"] and r["cls_f1"]==1 for r in spark): raise ValueError("Local Spark")
     return r"""
 \begin{table*}[!t]
 \setcounter{table}{21}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Reuse suite after the guard fix. The current pytest file has 21 tests. Before this pass, with those tests and the old guard, 4 failed and 17 passed. After the pass, 21 passed in 0.10 s, including full-residue equality on the cross-partition fixtures. Source: \texttt{revision/E6\_E7\_results.md}.}
+\caption{Local verification after the window repair. The test suite includes separate emulator and Spark checks of an update beyond the cached hours and a duplicate outside the visible window.}
 \centering\footnotesize
 \begin{tabular}{ll}
 \toprule
 Check & Result \\
 \midrule
-Suite before this pass & 4 failed, 17 passed \\
-Suite after this pass & 21 passed \\
-Checked fields & destination, transaction, class, partition, cents, merchant \\
-48-pair regression, seed 42 & 25 refining, 0 mismatches, 23 non-refining, 0 accepted \\
+Local test suite & 41 passed, including five Spark tests \\
+Residue comparison in the refinement test & destination, transaction, class, partition, cents, merchant, service \\
+48 pairs & 25 refining, 0 mismatches, 23 non-refining, 0 accepted \\
+300 pairs & 168 refining, 0 mismatches, 132 non-refining, 0 accepted \\
+Single-host Spark, 1M, seed 7 & 42 of 42 arm-turns agreed with fresh execution \\
 Correlation-key rewrite, no version bump & still outside the proposition \\
 \bottomrule
 \end{tabular}
@@ -593,68 +668,62 @@ Correlation-key rewrite, no version bump & still outside the proposition \\
 """
 
 
-def e8_tex(e8, session, arms, turns):
-    labels = {
-        "full_batch": "Full batch",
-        "conv_locked": "Locked record",
-        "always_rerun": "Always rerun",
-        "mv_full_refresh": "Materialized view",
-        "proposed_record": "Record plus reuse",
-        "proposed": "Proposed digest",
-    }
-    rows = []
-    for arm in arms:
-        stats = session[arm]
-        rows.append(
-            f"{labels[arm]} & {stats['wall_mean']:.2f} [{stats['wall_min']:.2f}, {stats['wall_max']:.2f}] & "
-            f"{stats['bytes_mean']/1e6:.1f} & {fmt_int(stats['rows_mean'])} & 1.000 \\\\"
-        )
-    focus_turns = ["t1_initial", "t4_delay_bound", "t5_after_update", "t7_tighter_bound"]
-    focus_arms = ["proposed", "mv_full_refresh", "proposed_record", "full_batch"]
-    focus_rows = []
-    for turn in focus_turns:
-        cells = []
-        for arm in focus_arms:
-            vals = e8_cell(e8, arm, turn, "wall_s")
-            cells.append(f"{mean(vals):.2f}")
-        byte_vals = [v / 1e6 for v in e8_cell(e8, "proposed", turn, "bytes")]
-        mv_bytes = [v / 1e6 for v in e8_cell(e8, "mv_full_refresh", turn, "bytes")]
-        focus_rows.append(
-            f"{tex_escape(turn)} & {' & '.join(cells)} & {mean(byte_vals):.1f} & {mean(mv_bytes):.1f} \\\\"
-        )
-    return rf"""
-\begin{{table*}}[!t]
-\setcounter{{table}}{{22}}
-\renewcommand{{\thetable}}{{\arabic{{table}}}}
-\caption{{Replacement distributed evaluation, 10M source rows, four destinations, seeds 7, 8, and 9. Each seed finished both sessions and all six arms (42 rows). Classified F1 is 1.000 and \texttt{{agree\_fresh}} is true on every row. Wall time is the sum of the seven turns. The spread is the minimum and maximum seed. Bytes are $10^{{6}}$-byte units of the harness account. The proposed digest moves less data than the other arms and is not the fastest. Source: the three \texttt{{e8\_10m\_s7/s8/s9}} JSONL files.}}
-\centering\footnotesize
-\resizebox{{\textwidth}}{{!}}{{%
-\begin{{tabular}}{{lrrrr}}
-\toprule
-Arm & Wall (s), mean [min, max] & Mean MB & Mean rows & Min.\ F1 \\
-\midrule
-{chr(10).join(rows)}
-\bottomrule
-\end{{tabular}}%
-}}
-\end{{table*}}
+def table(number, caption, fmt, header, rows, label=""):
+    return "\n".join([r"\begin{table*}[!t]", r"\setcounter{table}{%d}"%(number-1),
+        r"\renewcommand{\thetable}{\arabic{table}}",r"\caption{"+caption+"}",label,
+        r"\centering\footnotesize",r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{"+fmt+"}",r"\toprule", header+r" \\", r"\midrule",
+        *(row+r" \\" for row in rows),r"\bottomrule",r"\end{tabular}%","}",r"\end{table*}"])
 
-\begin{{table*}}[!t]
-\setcounter{{table}}{{23}}
-\renewcommand{{\thetable}}{{\arabic{{table}}}}
-\caption{{Mean wall time on the turns that are not filters, same three seeds. The initial turn and the destination-update turn are slower for the proposed digest than for the materialized view and, on the initial turn, slower than a full scan. The delay-bound turns are the other way. Filter turns t2, t3, and t6 move 0 MB for both the proposed digest and the view.}}
-\centering\footnotesize
-\resizebox{{\textwidth}}{{!}}{{%
-\begin{{tabular}}{{lrrrrrr}}
-\toprule
-Turn & Proposed (s) & View (s) & Record+reuse (s) & Full scan (s) & Proposed MB & View MB \\
-\midrule
-{chr(10).join(focus_rows)}
-\bottomrule
-\end{{tabular}}%
-}}
-\end{{table*}}
-"""
+
+def e8_tex(e8, session, arms, turns):
+    names = ["Full batch","Locked record","Always rerun","Materialized view","Record plus reuse","Adaptive"]
+    rows = []
+    for seed, values in e8.items():
+        if {(r["system"],r["turn"]) for r in values} != {(a,t) for a in arms for t in turns}:
+            raise ValueError(f"Missing or duplicate arm-turn for {seed}")
+        if any(r["seed"]!=seed or any(r[c]<0 for c in ("input_bytes","input_records","shuffle_read_bytes","wall_s")) for r in values):
+            raise ValueError("Seed or metric error")
+    for arm, label in zip(arms,names):
+        def total(c):
+            return mean(sum(r[c] for r in rs if r["system"]==arm) for rs in e8.values())
+        s=session[arm]
+        rows.append(f"{label} & {s['wall_mean']:.2f} [{s['wall_min']:.2f}, {s['wall_max']:.2f}] & "
+                    f"{total('input_bytes')/1e6:.1f} & {total('input_records'):,.0f} & {total('shuffle_read_bytes')/1e6:.1f}")
+    result = table(23,"Four-worker Spark comparison with the corrected window and digest logic. Seven-turn totals averaged over seeds 7, 8 and 9, with the minimum and maximum wall times. Each seed has 42 arm-turns with fresh agreement and planted F1 of 1.000. Spark shuffle includes local reads. Input and shuffle are separate stage metrics, in decimal MB.","lrrrr","Arm & Wall (s), mean [min, max] & Input MB & Input records & Shuffle-read MB",rows)
+    detail=[]
+    for i, label in [(0,"Initial"),(3,"Widened bound"),(4,"Snapshot change"),(6,"Tightened bound")]:
+        def value(arm,field):
+            return mean(r[field] for rs in e8.values() for r in rs if r["system"]==arm and r["turn"]==turns[i])
+        wall=[f"{value(arm,'wall_s'):.2f}" for arm in ["proposed","mv_full_refresh","proposed_record","full_batch"]]
+        reads=[f"{value(arm,'input_bytes')/1e6:.1f}" for arm in ["proposed","mv_full_refresh"]]
+        detail.append(" & ".join([label]+wall+reads))
+    return result+"\n"+table(24,"Nonfilter turns of Table 23. The view uses full refresh. The two bound changes use record comparison with partition reuse in both guarded arms.","lrrrrrr","Turn & Adaptive (s) & View (s) & Record + reuse (s) & Full scan (s) & Adaptive input MB & View input MB",detail)
+
+
+def ivm_tex():
+    raw=load_jsonl(ROOT/"revision/window/ivm_local.jsonl")
+    groups=defaultdict(list)
+    for r in raw:
+        if r["record_type"]=="turn":
+            groups[r["turn"],r["arm"]].append(r)
+            if not r["agree_fresh"] or r["cls_f1"]!=1:
+                raise ValueError("Incorrect IVM session result")
+    if len(groups)!=28 or any(sorted(r["seed"] for r in v)!=[7,11,19] for v in groups.values()):
+        raise ValueError("Incomplete IVM data")
+    arms={"ivm_partition":"Incremental view","mv_full_refresh":"Full refresh","record_reuse":"Record + reuse","proposed":"Proposed"}
+    rows=[]
+    for t,label in [(1,"Initial"),(4,"Widened bound"),(5,"Snapshot change"),(7,"Tightened bound")]:
+        for arm,name in arms.items():
+            g=next(v for (turn,k),v in groups.items() if turn.startswith(f"t{t}_") and k==arm)
+            def avg(key):
+                return mean(r[key] for r in g)
+            rows.append(f"{label} & {name} & {avg('wall_s')*1000:,.2f} & {avg('rows_examined'):,.0f} & {avg('index_rows'):,.0f} & {avg('scan_bytes')/1e6:.3f} & 3/3")
+    for arm,name in arms.items():
+        q=[r for r in raw if r["record_type"]=="cross_partition" and r["arm"]==arm]
+        if len(q)!=2: raise ValueError("Missing drift fixture")
+        rows.append(f"Drift fixture & {name} & -- & -- & -- & -- & {sum(r['agree_fresh'] for r in q)}/2")
+    return table(26,"Local comparison on 1M rows, two destinations, seeds 7, 11 and 19. Scan rows and logical MB exclude the shared driver index. Index rows count source and destination entries per pair on first build. Record plus reuse runs before the proposed arm and warms the index. Agreement uses fresh execution for the session and a global key join for the two fixture phases.","llrrrrr","Scenario & Arm & Wall (ms) & Scan rows & Index rows & Logical MB & Agree",rows,r"\label{tab:ivm}")
 
 
 if __name__ == "__main__":

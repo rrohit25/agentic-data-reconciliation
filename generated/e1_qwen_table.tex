@@ -2,7 +2,7 @@
 \begin{table*}[!t]
 \setcounter{table}{18}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Same catalog, two front ends, for \texttt{qwen3:30b-a3b} with thinking disabled, temperature 0. Exact specification is the primary execution count. Raw clarification is the model's own action. At 1,500 tokens only structured output was schema-constrained, and slot filling hit the cap in prose; that column is not a weaker front end. At 4,096 tokens both front ends use the reconciliation-spec schema. One author-written slot reply at three examples, h15, stays unparseable and is not counted as a clarification. False clarification credit is 0 in every row. Source: \texttt{revision/E1/human.jsonl}, \texttt{revision/E1/template.jsonl}, and \texttt{revision/E1/cap4096\_json/}.}
+\caption{Output constraints and repeatability for \texttt{qwen3:30b-a3b} with thinking disabled and temperature zero. At 1,500 tokens only structured output used the schema. At 4,096 tokens A and B are repeated calls with identical settings and distinct cache labels (slot and structured, respectively). An unparseable reply to h15 in repeat A receives no clarification credit.}
 \centering\footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llllrrrr}
@@ -15,12 +15,12 @@ Decoding & Suite & Shots & Method & Exact specification & Raw clarification & Ov
 1,500; schema on structured only & Author-written & 3 & Structured output & 16/26 & 17/29 & 36/60 & 0/60 \\
 1,500; schema on structured only & Template & 3 & Slot filling & 54/120 & 1/15 & 56/140 & 83/140 \\
 1,500; schema on structured only & Template & 3 & Structured output & 117/120 & 8/15 & 130/140 & 0/140 \\
-4,096; schema on both & Author-written & 0 & Slot filling & 17/26 & 13/29 & 32/60 & 0/60 \\
-4,096; schema on both & Author-written & 0 & Structured output & 17/26 & 13/29 & 32/60 & 0/60 \\
-4,096; schema on both & Author-written & 3 & Slot filling & 16/26 & 16/29 & 35/60 & 1/60 \\
-4,096; schema on both & Author-written & 3 & Structured output & 16/26 & 17/29 & 36/60 & 0/60 \\
-4,096; schema on both & Template & 3 & Slot filling & 117/120 & 8/15 & 130/140 & 0/140 \\
-4,096; schema on both & Template & 3 & Structured output & 117/120 & 8/15 & 130/140 & 0/140 \\
+4,096; fixed schema & Author-written & 0 & Repeat A & 17/26 & 13/29 & 32/60 & 0/60 \\
+4,096; fixed schema & Author-written & 0 & Repeat B & 17/26 & 13/29 & 32/60 & 0/60 \\
+4,096; fixed schema & Author-written & 3 & Repeat A & 16/26 & 16/29 & 35/60 & 1/60 \\
+4,096; fixed schema & Author-written & 3 & Repeat B & 16/26 & 17/29 & 36/60 & 0/60 \\
+4,096; fixed schema & Template & 3 & Repeat A & 117/120 & 8/15 & 130/140 & 0/140 \\
+4,096; fixed schema & Template & 3 & Repeat B & 117/120 & 8/15 & 130/140 & 0/140 \\
 \bottomrule
 \end{tabular}%
 }

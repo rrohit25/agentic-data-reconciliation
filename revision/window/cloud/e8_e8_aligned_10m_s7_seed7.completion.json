@@ -1,0 +1,60 @@
+{
+  "arm_order": [
+    "conv_locked",
+    "proposed",
+    "proposed_record",
+    "always_rerun",
+    "mv_full_refresh",
+    "full_batch"
+  ],
+  "benchmark": {
+    "cdc": "kafka",
+    "e2_script": true,
+    "executors": 4,
+    "n": 10000000,
+    "n_dests": 4,
+    "sessions": 2,
+    "systems": [
+      "conv_locked",
+      "proposed",
+      "proposed_record",
+      "always_rerun",
+      "mv_full_refresh",
+      "full_batch"
+    ],
+    "workload": "large"
+  },
+  "budget_note": "The monthly budget is an alert only. It does not stop VMs. $2.20/h is an estimate.",
+  "cache_policy": "fresh_spark_session_per_arm+drop_os_cache_on_all_hosts_before_each_arm",
+  "code_sha256": "1a6f904c10b5675b575a8e59dbb63f8324050c3c060464d5bd6566d046517969",
+  "drift_coverage": "default generator does not plant cross-partition drift",
+  "executor_hosts": "e8-w1,e8-w2,e8-w3,e8-w4",
+  "expected_rows": 42,
+  "jsonl": "/mnt/data/results/e8_aligned_10m_s7/e8_e8_aligned_10m_s7_seed7.jsonl",
+  "jsonl_sha256": "6d7989740f96c79bf2e902a00937b41e93c2c86ae31622b034a6fc5bb2a9b6d8",
+  "launcher_patch": "live_executors only; not used by phase run",
+  "launcher_sha256": "2b21e358375287ad4e575f5c6fb4a1e66976eba2ae1053a873b7c93523eaa840",
+  "manifest": "/mnt/data/parquet/e8_aligned_10m_s7/seed7/manifest.json",
+  "manifest_sha256": "37bc5eb153227b5f13eb5d10d76044dfcba1ec0a36577a7c4bee4e282b23db49",
+  "mismatches": "/mnt/data/results/e8_aligned_10m_s7/e8_e8_aligned_10m_s7_seed7.mismatches.json",
+  "os_page_cache": "e8-m=dropped e8-w1=dropped e8-w2=dropped e8-w3=dropped e8-w4=dropped",
+  "promote_next_seeds": true,
+  "python_bin": "/opt/recon/.venv/bin/python",
+  "python_version": "3.11.2",
+  "reason": null,
+  "residue_mismatches": {
+    "always_rerun": 0,
+    "conv_locked": 0,
+    "full_batch": 0,
+    "mv_full_refresh": 0,
+    "proposed": 0,
+    "proposed_record": 0
+  },
+  "rows": 42,
+  "run_id": "e8_aligned_10m_s7",
+  "seed": 7,
+  "spark_master": "spark://10.128.15.219:7077",
+  "status": "PASSED",
+  "unique_rows": 42,
+  "wall_time_is_headline": true
+}
