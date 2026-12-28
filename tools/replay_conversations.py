@@ -8,13 +8,15 @@ import numpy as np
 import run_h1 as H
 from recon import engine as E, systems as S
 from recon.mv_baseline import compare_residues
+from checked_planner import CheckedPlanner
 
 class Serial:
     def map(self, fn, items, chunksize=1):
         return list(map(fn,items))
 
-def replay():
+def replay(model="7B"):
     data=Path("revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl")
+    if model=="30B": data=data.with_name("e3_qwen3_30b_a3b.jsonl")
     rows=list(map(json.loads,data.read_text().splitlines()))
     if len(rows)!=272: raise ValueError("Expected all 272 replies")
     W,snap=H.build_world()
@@ -26,7 +28,7 @@ def replay():
     for row in replies:
         key=row['writer_id'],row['conversation_id'],row['method']
         if key!=last:
-            agent=S.Proposed()
+            agent=CheckedPlanner()
             last=key
             turn=0
         turn+=1
@@ -45,7 +47,10 @@ def replay():
             agent.reset()
             continue
         spec=S.Spec(tuple(parsed['dests']),int(h0),int(h1),parsed['delay_hours'],parsed['amount_min_cents'])
-        result,acct,info=agent.turn(spec,ctx)
+        result,acct,info=agent.turn(spec,ctx,rules="fixed-replay-v1")
+        if result is None:
+            record.update(status="unsupported_input",reason=info["reason"])
+            continue
         fresh,_,_=S.ConvLocked().turn(spec,ctx)
         agreement=compare_residues(result,fresh)
         want={H.CLS_ID[c] for c in parsed['classes']}
@@ -59,8 +64,9 @@ def replay():
 if __name__=="__main__":
     ap=argparse.ArgumentParser()
     ap.add_argument('--out',required=True)
+    ap.add_argument('--model',choices=['7B','30B'],default='7B')
     args=ap.parse_args()
-    report=replay()
+    report=replay(args.model)
     bad=[]
     for method in ('slot','structured'):
         rows=[r for r in report['records'] if r['method']==method]

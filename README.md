@@ -8,9 +8,14 @@ generated SQLite and Parquet inputs. Those inputs are rebuilt with
 
 ## Reproduce the revision
 
-Use the current checkout for the 44 tests, the 348 refinement pairs, the additional SQL control and the corrected 1M local incremental-view rerun. The current eight-file fingerprint is `e788c48a49279da7129d5c78849dce685d480ceb9c7e1e2b9da64fef975dfe27`.
+This revision contains the checked planner, 61 regression tests, the structured-output and constrained SQL controls, both model replays and the separate simulated feedback experiment. The original distributed measurements and recorded replies are preserved. The eight measured core source files are unchanged. The manuscript identifies the release commit. Use this tree for the complete reproduction instructions and file hashes.
 
-The incremental view now stores unfiltered partition discrepancies, with time and bound recorded per partition. The local digest worker never drops destination rows on a source threshold before verification. The regression file tests threshold relaxation, revisiting a partition skipped during a delay change, and a low-value orphan. Local view timings overlapped with model inference. Use those measurements as descriptive observations. The guarded arms share an index, and the two partition-local views deliberately lack the displaced-copy guard.
+CheckedPlanner is the local entry point for validated Spec objects. Supply a nonempty rules identifier and change it on any change to the catalog, key, grain, eligibility or mappings. Install an immutable snapshot before use and create a new planner on replacement. Duplicate source keys and invalid inputs return no result (None) and reset both caches. This check is outside the timed kernels. Raw benchmark kernels alone do not enforce the contract. The earlier suite log is retained as suite.log. The latest local result is revision/window/checked.log. The table generator now independently rescores 400 replies before it emits Table 13. Key-set results depend on the regenerated data. Use CPython 3.11 and the pinned NumPy 2.4.6.
+
+
+Use this supplement for the 61 tests, the two overlapping refinement checks (48 and 300 pairs), the additional SQL control and the corrected 1M local incremental-view rerun. The current eight-file fingerprint is `e788c48a49279da7129d5c78849dce685d480ceb9c7e1e2b9da64fef975dfe27`.
+
+The incremental view now stores unfiltered partition discrepancies, with time and bound recorded per partition. The local digest worker never drops destination rows on a source threshold before verification. The regression file tests threshold relaxation, revisiting a partition skipped during a delay change, and a low-value orphan. Local view timings overlapped with model inference. The archive retains those measurements for audit. Table 12 omits wall times because inference overlapped and index construction was shared. The guarded arms share an index, and the two partition-local views deliberately lack the displaced-copy guard.
 
 ### Earlier measurements
 
@@ -28,7 +33,7 @@ The expected E2 fingerprint is `82ec6f8cc8bc336b`, and the measured Spark finger
 
 ## Window and Spark repairs
 
-This snapshot extends public commit 1a2b4d4aa7790d03a3377e064354cb3e2685533b. The source fingerprint below covers the eight Spark core files. The measured bundle with the four external JARs and run_perf.py has SHA-256 `ef461d67213c8e6aa92a30f97d305af5608b4c1fdaf104a82efd7d3f028a6381`. Use the four-worker measurements under revision/window/cloud for Tables 9 and 10. The archived measurements under revision/infra/runs predate these changes and serve only as historical records. The older E2 and IVM summaries describe their original runs only.
+The source fingerprint below covers the eight Spark core files. The measured bundle with the four external JARs and run_perf.py has SHA-256 `ef461d67213c8e6aa92a30f97d305af5608b4c1fdaf104a82efd7d3f028a6381`. Use the four-worker measurements under revision/window/cloud for Tables 9 and 10. The archived measurements under revision/infra/runs predate these changes and serve only as historical records. The older E2 and IVM summaries describe their original runs only.
 
 Use CPython 3.11 on a fork-capable system and Java 17. Use a fresh working directory inside a copy of the archive. Paths below are relative to the repository root. The local Spark tests use loopback. Install the pinned local packages, then place the four Maven Central artifacts named in tools/JARS.sha256 in tools/jars. Their group IDs are org.apache.commons, org.apache.kafka and org.apache.spark (both Spark artifacts). Third-party JARs and the retail dataset are excluded.
 
@@ -90,6 +95,8 @@ result row was changed. Because of these replacements, `run_e1.py`,
 bytes they had when the runs were recorded.
 
 Tables 9 and 10 report Spark stage input, input records and shuffle reads. Stage input can include persisted blocks. Shuffle includes local reads. Neither metric isolates network traffic. The driver builds its index on separately installed snapshots from the same generator. It needs memory proportional to the population. Timer wall_s includes guard_s and excludes Spark startup, installing snapshots, scoring and writing logs. The guard timer includes indexing and checking. Index rows count the full source and destination for each newly indexed pair. They can include the same source more than once. See the raw rows for the order of the arms and the actual strategy on each turn.
+
+Tables A5 and A6 and Figure 6 preserve the earlier single-host Spark measurements. The pre-fix digest hashed ineligible rows and used inconsistent integer widths. Use Tables 9 and 10 for the corrected Spark comparison.
 
 Table 12 uses revision/window/ivm_local.jsonl. The driver is revision/IVM/run_ivm.py and the baseline is IncrementalMaterializedView in recon/mv_baseline.py.
 
@@ -159,7 +166,7 @@ sys.exit(1 if bad else 0)
 PY
 ```
 
-Expected: `62 files, 0 mismatches`.
+Expected: `65 files, 0 mismatches`.
 
 ## How to read a result row
 
@@ -178,7 +185,7 @@ on each line. Few-shot pools are `revision/E1/fewshot_pool.jsonl` and
 `revision/E1/fewshot_pool_heldout.jsonl`. The frozen selection is
 `revision/E1/human_fewshot_selection.json` and `revision/E1/FROZEN_EVAL.md`.
 
-### Tables A1–A14 (historical runs)
+### Tables A1–A13 (historical runs)
 
 These rows were audited for the manuscript and are not recomputed by
 `tools/build_tables.py`.
@@ -187,12 +194,12 @@ These rows were audited for the manuscript and are not recomputed by
 | --- | --- |
 | A1–A4 | `results/perf.jsonl` (planted counts, turn-1 ratios, follow-ups, latency) |
 | A5–A6 | `results/spark.jsonl` (single-host Spark, seed 7) |
-| A7 | `results/spark_gcp.jsonl` (warm 1M and retail, seed 7) and `results/spark_gcp_large.jsonl` (10M, seed 7, sessions 0 and 1) |
-| A8 | `results/h4.jsonl` (medium bound sweep) and `results/h4_large.jsonl` (large bound sweep) |
-| A9 | `results/h4_robust.jsonl` (heavy tail, seeds 7, 8, and 9) |
-| A10 | `results/datadiff.jsonl` |
-| A11–A13 | `results/h1_qwen.jsonl` (qwen2.5-coder generated suite; the other `results/h1_*.jsonl` files are the same study) |
-| A14 | `results/h1_human_qwen.jsonl` (author-written suite; not the structured-output rescore) |
+| Historical only (removed from manuscript) | `results/spark_gcp.jsonl` (warm 1M and retail, seed 7) and `results/spark_gcp_large.jsonl` (10M, seed 7, sessions 0 and 1) |
+| A7 | `results/h4.jsonl` (medium bound sweep) and `results/h4_large.jsonl` (large bound sweep) |
+| A8 | `results/h4_robust.jsonl` (heavy tail, seeds 7, 8, and 9) |
+| A9 | `results/datadiff.jsonl` |
+| A10–A12 | `results/h1_qwen.jsonl` (qwen2.5-coder generated suite; the other `results/h1_*.jsonl` files are the same study) |
+| A13 | `results/h1_human_qwen.jsonl` (author-written suite; not the structured-output rescore) |
 
 `results/adversarial.jsonl` backs the drift paragraph and Figure 2.
 `results/scaling.jsonl` backs the Figure 5 worker sweep.
@@ -277,7 +284,7 @@ The ingest command refuses a run with fewer than 3 writers, 30
 conversations, or 10 double-labelled conversations. Caches from the smoke
 call and from the study run are omitted.
 
-The outside-writer study files are:
+The outside-writer study files include the following.
 
 - `revision/E3_kit/writer_files/original/` — the returned writer files, with the clarify and refuse reasons in the reason column
 - `revision/E3_kit/writer_files/incoming/` and `revision/E3_kit/incoming/` — the study copy, with namespaced conversation ids
@@ -285,6 +292,40 @@ The outside-writer study files are:
 - `revision/E3_kit/incoming_results/E3_RESULTS.md`
 
 The study has four outside writers, 51 conversations, and 10 double-labelled conversations.
+
+### Table 11 and supplementary checks
+
+Run from the archive root, with the pinned environment above, no LLM_NO_THINK variable set, and assertions enabled. The first command scores fields offline. The second also rebuilds the 1M snapshot to verify key sets. The replay checks unsupported inputs separately. Only the optional model generation command calls Ollama.
+
+    mkdir -p reproduction
+    python tools/check_conversation_results.py
+    python tools/check_conversation_results.py --keys > reproduction/conversation_check.json
+    diff -u revision/E3_kit/incoming_results/conversation_check.json reproduction/conversation_check.json
+    python tools/replay_conversations.py --model 30B --out reproduction/replay30.json
+    diff -u revision/window/replay30.json reproduction/replay30.json
+
+The model identity, input hashes, inference settings, and request records are under revision/E3_kit/incoming_results/ in qwen3_run.json and qwen3_transport.jsonl. See CONVERSATIONS.md for the effects of using the original labels. Both arms use three examples, 1,500 tokens, a model seed and temperature of zero, and each arm's own history. The 30B run used the native Ollama endpoint with think=false. Only the structured arm supplied the schema. The observed local server context was 32,768 tokens. A system sleep interrupted wall-clock timing. No inference latency is inferred.
+
+Optional fresh inference requires local Ollama with the recorded model digest. Copy the archive first, store the measured outputs separately and use an empty incoming_results directory in the disposable copy. Run python tools/run_outside_30b.py from that copy. Caches support recovery and are excluded from the distribution. New outputs can differ. The transport log contains hashes of API content before trimming. The frozen outputs are for independent offline scoring.
+
+### Separate feedback simulation and sensitivity checks
+
+Table 11 uses fixed scripts. Section VI-G also describes a local simulation. Run these commands under the same pinned environment, from the artifact root with assertions enabled. The default mode uses archived replies and makes no network calls.
+
+    mkdir -p reproduction
+    python tools/feedback_study.py
+    python tools/check_feedback.py > reproduction/pairs.json
+    diff -u revision/feedback/pairs.json reproduction/pairs.json
+    python tools/cluster_checks.py > reproduction/sensitivity.json
+    diff -u revision/feedback/sensitivity.json reproduction/sensitivity.json
+
+The first command verifies every saved request hash and record against the reconstructed state. It performs fresh execution on each supported request and checks both full multiset agreement and displayed keys. Entries with source archived-opening reuse the first structured 30B reply. All subsequent calls were generated locally in sequence. The runner records the previous key count or status in the next message. It inserts at most one retry for a raw clarify action on an executable task. The simulator uses the intended action only for that branch. Neither gold fields nor correctness are provided to the model. This is a diagnostic on the original tasks, with one snapshot and no live participants. A first attempt can follow a retry on a previous turn. The final-attempt metric replaces the first score on retried requests. No retry is an extra task. First-attempt pairs overlap and are descriptive only.
+
+For optional fresh local inference, use Ollama with the recorded model digest on loopback and a new output directory. Do not overwrite the measured directory. Generated continuations can differ.
+
+    python tools/feedback_study.py --generate --out reproduction/new-feedback
+
+In pairs.json, clarify_pairs covers adjacent clarify then execute targets. clarify_first counts a correct first action and clarify_both requires both turns correct. changes covers adjacent executable requests with a change to one or more of the six normalized fields. preserved and updated require, respectively, all fixed and all modified fields on the second request to match. Non-execution is a failure. both_fields requires both criteria and both_turns also requires a correct preceding request. These comparisons measure outputs, not how a model reasons. Sensitivity results omit a writer across all four methods or omit an entire seed across both execution strategies. They are not additional independent runs.
 
 ## What was left out
 
@@ -301,7 +342,6 @@ The study has four outside writers, 51 conversations, and 10 double-labelled con
 
 Internal working notes, runbooks, and recruitment text are not part of this repository. The code is released under the MIT License; see `LICENSE`.
 
-
 ## File hashes in this export
 
 This list excludes README.md itself.
@@ -310,16 +350,17 @@ This list excludes README.md itself.
 | --- | --- | --- |
 | `.gitignore` | 164 | `de317a8fa831e9feb89c63aee5e53f62c40b581743330bf832c8ce07f0330279` |
 | `LICENSE` | 1093 | `4e876fe94eb5d8d08d7b4b2edda60801798084badfd29f78c1cd92b48de86f18` |
-| `TABLE_SOURCES.md` | 9506 | `f39cb3075bdcc4c6a19c848226822de1670cb57038fdd561558a6ed13b00a0be` |
-| `generated/e1_qwen_table.tex` | 1899 | `371421b0241b902caf348942504ce9dfbbac5aa03cc87c565092ed4e615cf410` |
-| `generated/e1_table.tex` | 1222 | `c05d3ebb35cf0f2ebe9e31957acab431b9e4d8d4d9c538ddbce246f7cc06c7a8` |
+| `TABLE_SOURCES.md` | 12172 | `71a0f420c66faa18f34fcc6558ac10e34be3ee494b4a6c0363362ada4eebbcbd` |
+| `checked_planner.py` | 2501 | `df1dbb6bb6e88f1e08cf1823f880ed3859986c2b696b67a597052dbd2cde3a05` |
+| `generated/e1_qwen_table.tex` | 1930 | `4ba127c831a668be35263837c715f933431400ea0bb3271a14fe07fe046d6066` |
+| `generated/e1_table.tex` | 1253 | `616a6f85fd4f24452d91dba4739481112f535db413c152fb7b47112eeccc4e93` |
 | `generated/e2_table.tex` | 1752 | `ee9635e31035801ab6312bf7c8201258ec4a287817397c666582069745b86ca2` |
 | `generated/e4_table.tex` | 663 | `90fa2a9a6047dd75ab8438460dc030ef54f33eccc7d1f9810887f144cafe0c3c` |
-| `generated/e6_table.tex` | 1091 | `2bddce4f761d5f2cf3b27f2b5a5789a185dd7a96d0848938376ae0783d83817e` |
-| `generated/e8_tables.tex` | 1880 | `b24d5fa427c7167a9f26e3a5cd25e4e52a65e481dfe80e99297e5a969a59def9` |
-| `generated/ivm_table.tex` | 2161 | `c4e93d56b32fe572c3d18b56e4a4285bcd613699c47d1d6ae692713477ebe0e8` |
-| `generated/revision_tables.tex` | 10965 | `b25c3b013f042da75840e701868ef3f384892b2af3e14b7a1363226b1d23145e` |
-| `generated/sql_table.tex` | 700 | `19b0dcfa935f4df7b01139826a4e24895c00d65b3efc776bd2b7968f30028dce` |
+| `generated/e6_table.tex` | 1090 | `13c4c66c11643e8a6f874ef5aacb118871282462058719d44a416f84ac4a6fba` |
+| `generated/e8_tables.tex` | 1898 | `dc3bc52b815b8157f65ab622b6a67a537373ab6da749bae3f16ff9fdeaf0befd` |
+| `generated/ivm_table.tex` | 1943 | `5a8a18465cfdd3e9152701ee00d881276d4c8d7b405c04577be25dd15c482db7` |
+| `generated/revision_tables.tex` | 10933 | `a16449c20dce289574a403a942c6065a5fc7470bdff13f7336fcec5f2e602019` |
+| `generated/sql_table.tex` | 807 | `2e413970e8c104c422644f4431a9a193beb4dc578ba4dfc965aa80512d6840ee` |
 | `make_report.py` | 41014 | `9e1dc28179d0c8c9f6d25d7a27d82aa91c356ae0efc265313cb61a7d8cde5c40` |
 | `nl/human_suite.jsonl` | 18826 | `aa6d8145de2f56d3eb641fe4f1eb7d69b41eeff9b14af38e99affe84ae065635` |
 | `nl/human_suite.py` | 13644 | `41bbd527fda9b2f1f4b19df50932b503580fa9133163fafcfed7ee5377f26172` |
@@ -386,9 +427,15 @@ This list excludes README.md itself.
 | `revision/E3_kit/incoming/w2.jsonl` | 3800 | `8ec2e66d8e17d848984b2ef55f6b175c2bacc7f249336a5ecf36d46a0cf4ebb5` |
 | `revision/E3_kit/incoming/w3.jsonl` | 4149 | `a9afde4d79c56a8508f473cc20fd022256b7ff1db2d0e2608acba26c8fb10ea0` |
 | `revision/E3_kit/incoming/w4.jsonl` | 7246 | `6b7b5676e43b0707d590400acab75080f2bb4656db46aef3fb8a45119aae2a89` |
+| `revision/E3_kit/incoming_results/CONVERSATIONS.md` | 2212 | `1a584d2404c15c76156ea448a2238236102126dd40a137c3748a557c5baad6f0` |
 | `revision/E3_kit/incoming_results/E3_RESULTS.md` | 6294 | `c7e7424fa0d3773616da59db4289a79e2a1bdf72fd7ffd83073f4e00eccea2c8` |
+| `revision/E3_kit/incoming_results/conversation_check.json` | 1942 | `3d6d15e47604ee3ef7fedae961907c3f06d066bb1634ab64ad030ef01ca6b22e` |
 | `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl` | 228095 | `2af2f00fc06ae652316bf9b83678eb49e3f1de48b778a8768b1d353cdcad47fc` |
 | `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.md` | 23288 | `13eee15857b8559e03d176fa4f55b75799b3f38295b95302984465be78fadd93` |
+| `revision/E3_kit/incoming_results/e3_qwen3_30b_a3b.jsonl` | 764663 | `90d7c21c1ead9332dfda6a01d88d42a810aeb68ed3224789a75e6bfbd00f6063` |
+| `revision/E3_kit/incoming_results/e3_qwen3_30b_a3b.md` | 23610 | `13f723e6d51fb0b90d5e0d476e0095917d2298c53847e59cfff2a7b434c9ad36` |
+| `revision/E3_kit/incoming_results/qwen3_run.json` | 780 | `5e349c1e74c4a8519ee7f35d5bc283a08a8da6ed93734d1e644a9a3d4b99f3f8` |
+| `revision/E3_kit/incoming_results/qwen3_transport.jsonl` | 97470 | `3b24fe831a4b3b763cbeadbdac328d1f0d0f184e93d98a7f91ff8d326b2bec28` |
 | `revision/E3_kit/ingest_study.py` | 7885 | `afcc365aadf053ea3ea77ebd6c6b1810b76eb0d6fe022a3cd7e5f2ba08700c1d` |
 | `revision/E3_kit/label_template.csv` | 104 | `d5612c706a3cd66d604c60a0bde657767bd6d740bc0983c39b2e39390ea32313` |
 | `revision/E3_kit/label_template.jsonl` | 404 | `7826ab7f50e10a69cb9fe15cba49ef585f0024e99ff8147f86d6916a1f11d1f6` |
@@ -417,6 +464,11 @@ This list excludes README.md itself.
 | `revision/IVM/IVM_RESULTS.md` | 2320 | `3626fc030d3a9f9d5dd4de0262cd563257430cb42ee9ac6cedb45eab0808d6bf` |
 | `revision/IVM/ivm_local.jsonl` | 31608 | `0c757e5d6fef6e018c91ac18bf4f5eb39b80ff720b45d48aff44e132daf6015c` |
 | `revision/IVM/run_ivm.py` | 6853 | `9beb1a21c0b14769deff837869e4004633bfe06bec5995b758daf746a4412f15` |
+| `revision/feedback/metadata.json` | 217 | `609f2a329c1f55a425ea900461c4111978f6b5c9bbcc1716d4ba5ac60ffc3f6f` |
+| `revision/feedback/pairs.json` | 164 | `4f8804805e1790a224570b674c110392c3333899458c449bb829b265e8d617d3` |
+| `revision/feedback/sensitivity.json` | 2219 | `5997efd14ae24b310db505a9314a190241e7a9cdde820d00722644e503b1ae6e` |
+| `revision/feedback/summary.json` | 790 | `bb7aeffe6f1122e8a5a4ac2c190212249a5add0635fc9ae2fb1a9dfae3a4224a` |
+| `revision/feedback/turns.jsonl` | 115784 | `45009f8278de455ae98faaf701fe8bae8dcf0860d93711275cbd79872c29d2c9` |
 | `revision/infra/E8_INFRA_SPEC.md` | 30134 | `159d11ae143e7218dcbb851b249577462769dad268925a3bc9d45e28517560c9` |
 | `revision/infra/e8_bundle_gate.sh` | 2163 | `89204aa6ae74fb6e9636ee8481c06ba5247694bd1d58d087253c004b86a8fc8f` |
 | `revision/infra/e8_cli_check.sh` | 3110 | `32ef2faccf71a7fb1d7b3ff138c8f9f6311d7bf9aa619c2ab8faea1d7864f79b` |
@@ -463,6 +515,7 @@ This list excludes README.md itself.
 | `revision/paired/replies.jsonl` | 188349 | `4fb8198748c3eab36a4ff2fb0939f6575c9b520bfd101ee9cebd54b91803e4fd` |
 | `revision/paired/summary.json` | 1266 | `f322808419c69f622c4d8e4f99344728331fd86225de975e15cef43856df5bb5` |
 | `revision/refinement_guard_fix.json` | 406 | `24ce2922aeec0b83370f7eaaaa94247284cb85c310492722c87f8c9510ca1741` |
+| `revision/window/checked.log` | 1836 | `a7c20d30fab5f370c8f3b60a1c97eb29f78e584ae2010ea9b3d59c8a77e1e0a4` |
 | `revision/window/cloud/e8_e8_aligned_10m_s7_seed7.completion.json` | 2041 | `abffc9f29df1f2afe0870c81ef5ac64fcb23887b78acc7fb1df8fd6132222e70` |
 | `revision/window/cloud/e8_e8_aligned_10m_s7_seed7.jsonl` | 66099 | `6d7989740f96c79bf2e902a00937b41e93c2c86ae31622b034a6fc5bb2a9b6d8` |
 | `revision/window/cloud/e8_e8_aligned_10m_s8_seed8.completion.json` | 2041 | `1839f5d1bc1b379189b7092c8b1d1a240f55162655fd02ab7fb241f300f506be` |
@@ -478,6 +531,7 @@ This list excludes README.md itself.
 | `revision/window/ref300.json` | 418 | `85f30cd1fc565ffe6c8ddd788b7e8bc8dc01abf9fa8f392684b08e3b481e1104` |
 | `revision/window/ref48.json` | 406 | `24ce2922aeec0b83370f7eaaaa94247284cb85c310492722c87f8c9510ca1741` |
 | `revision/window/replay.json` | 96250 | `8ce71f8c4e5acb9741eb94ed763dfae135c180417cddebd3b2cb0650c91aecd2` |
+| `revision/window/replay30.json` | 80779 | `77d1bac33e8807f2a4d96937330834dc9bee48ebb19bbe8618e58a34bade5914` |
 | `revision/window/spark1m.jsonl` | 59323 | `ebf41c0014a914fade8a3e0deaf6bde4eef2d112bbaeec5beb36b3818115936a` |
 | `revision/window/spark1m_before_digest.jsonl` | 59317 | `a1f1227ab681b531b6d7f6c7b529632625cb99fa2fb73ba2ac9827aacfdf3044` |
 | `revision/window/spark1m_summary.json` | 390 | `c993eca38467ca388b8c8807a710932f13c752fbdb3e5af46e65c70dc60293d0` |
@@ -500,6 +554,7 @@ This list excludes README.md itself.
 | `tests/conftest.py` | 359 | `8cff19cf985f661e8c834cab05227a917cacdbcdca7a227554496be99d7dbc44` |
 | `tests/fixtures/__init__.py` | 45 | `d13782098112226e6240eb1d8253070ea89aa3ff867e6182f17da2161e777fe4` |
 | `tests/fixtures/world.py` | 5169 | `4bc97ab8a264f27aa0c4bfa6fbadd269fd05bd1aa277724da6ad0b58ff50ac8e` |
+| `tests/test_checked.py` | 1723 | `2c40a7a901097d6330f6b60c5f374af0b27bbdfcfca13079f159540569b8fe58` |
 | `tests/test_e1_scoring.py` | 6821 | `8ba02da8daa49b94d77cd901cdd67ebc0a68d5c1fac74cc3e31e2ad1cb67978e` |
 | `tests/test_e3_ingest.py` | 4070 | `153160291ae8ad3739207c74e4d441bc08cbf54fc34cffe15896e4c7b879d207` |
 | `tests/test_refinement.py` | 6063 | `f33c3c5fa160c242e106c4581446008057b6e69d00c15f9e35ece25aaf4aa6f2` |
@@ -507,5 +562,10 @@ This list excludes README.md itself.
 | `tests/test_review_window_dependencies.py` | 3989 | `bfaa029c5f9f241965c7f45808a886e2a515db551980bba895ad2f336a1797c6` |
 | `tests/test_spark_cross_partition.py` | 11944 | `6eb20281c5d4b7c9e21852ff95a0eb394d23e82ac5f8c620b9488949067f0322` |
 | `tools/JARS.sha256` | 440 | `6fd1ee1cbcc44b69e42720feed3d905966ddbf686916186a07d50a5c4cef8c66` |
-| `tools/build_tables.py` | 38582 | `95c00e5f9d86619d3801c8a619760871e251066d0991fc1a65b3a3150b6289ff` |
-| `tools/replay_conversations.py` | 3291 | `299ae5810ec14add6f563630d0dcb317caee017998fa13862fd423190b1daac9` |
+| `tools/build_tables.py` | 40284 | `b06f3ca2f8634a1454bb9edff9d0323c7edf4fdcd0255b2193d3c9aaa4212e82` |
+| `tools/check_conversation_results.py` | 7492 | `a806ba622722d1169b931987c8dc81b3adc6b0c5eaad241c125e8b2d4a9e4e68` |
+| `tools/check_feedback.py` | 2619 | `25a6311c9b0b4cdac1c086f8571f3cebb1dff2bba1888509f9221ff827b5756c` |
+| `tools/cluster_checks.py` | 2085 | `bee53bdf666b8b4da65eb151f1bf01e89a65403e9536bc2eb24cde63c5b75544` |
+| `tools/feedback_study.py` | 6933 | `509bc0f00a268570ed47f8a349e699bac43f8170592edd1702606019a92127d0` |
+| `tools/replay_conversations.py` | 3638 | `ab7217563cd57b65733b45f04d4233b175b0ca01312fbf2796cef51ba870cd9f` |
+| `tools/run_outside_30b.py` | 2580 | `13c52f58c42d81843a4264b0ac8214c22e3ae073266eccec0742d46c10db1c22` |

@@ -1,0 +1,25 @@
+{
+  "model": "qwen3:30b-a3b",
+  "digest": "ad815644918f0eaab341c12b67837cc6dd4562342cdaf118f83d5d554cb37226",
+  "runtime": {
+    "version": "0.40.4"
+  },
+  "python": "3.11.14",
+  "numpy": "2.4.6",
+  "shots": 3,
+  "seed": 0,
+  "temperature": 0,
+  "num_predict": 1500,
+  "think": false,
+  "methods": [
+    "slot",
+    "structured"
+  ],
+  "input_sha256": {
+    "W01.jsonl": "31f590a781e0a36d7ad5e44bc016d6a320f094fbbc77197ed8b9eb5a8314e65b",
+    "w1.jsonl": "6698814eb39e56e2c13f61476d57ad7405ac6ff69834e825624c487c8c163b69",
+    "w2.jsonl": "8ec2e66d8e17d848984b2ef55f6b175c2bacc7f249336a5ecf36d46a0cf4ebb5",
+    "w3.jsonl": "a9afde4d79c56a8508f473cc20fd022256b7ff1db2d0e2608acba26c8fb10ea0",
+    "w4.jsonl": "6b7b5676e43b0707d590400acab75080f2bb4656db46aef3fb8a45119aae2a89"
+  }
+}

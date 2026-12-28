@@ -24,6 +24,16 @@ OUT_DIR = ROOT / "generated"
 SOURCES_MD = ROOT / "TABLE_SOURCES.md"
 
 APPROVED = [
+    'tools/feedback_study.py',
+    'tools/check_feedback.py',
+    'tools/cluster_checks.py',
+    'revision/feedback/turns.jsonl',
+    'revision/feedback/metadata.json',
+    'revision/feedback/summary.json',
+    'revision/feedback/pairs.json',
+    'revision/feedback/sensitivity.json',
+
+    "checked_planner.py", "tests/test_checked.py", "revision/window/checked.log",
     "run_sql_pair.py","score_sql_pair.py","revision/paired/replies.jsonl",
     "revision/paired/summary.json","revision/paired/protocol.md",
     "revision/paired/protocol.sha256",
@@ -41,6 +51,13 @@ APPROVED = [
     "revision/window/replay.json",
     "revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl",
     "tools/replay_conversations.py",
+    "tools/check_conversation_results.py",
+    "tools/run_outside_30b.py",
+    "revision/window/replay30.json",
+    "revision/E3_kit/incoming_results/e3_qwen3_30b_a3b.jsonl",
+    "revision/E3_kit/incoming_results/qwen3_transport.jsonl",
+    "revision/E3_kit/incoming_results/qwen3_run.json",
+    "revision/E3_kit/incoming_results/conversation_check.json",
     'revision/window/ref48.json',
     'revision/window/ref300.json',
     'revision/window/suite.log',
@@ -90,16 +107,16 @@ APPROVED = [
 HISTORICAL_NOTE = {
     "results/perf.jsonl": "Tables A1--A4 (planted counts, turn-1 ratios, follow-ups, latency). Audited; not rewritten by this script.",
     "results/scaling.jsonl": "Figure 5 worker sweep, seed 7, three systems.",
-    "results/spark.jsonl": "Tables A5--A6, single-host Spark, seed 7.",
-    "results/spark_gcp.jsonl": "Table A7 warm 1M and retail rows, seed 7.",
-    "results/spark_gcp_large.jsonl": "Table A7 10M rows, seed 7, sessions 0 and 1.",
-    "results/h4.jsonl": "Table A8 medium bound sweep.",
-    "results/h4_large.jsonl": "Table A8 large bound sweep.",
-    "results/h4_robust.jsonl": "Table A9 heavy tail, seeds 7, 8, and 9.",
+    "results/spark.jsonl": "Tables A5--A6 and Figure 6, historical single-host Spark, seed 7. The earlier digest implementation precludes a comparison of strategy runtimes.",
+    "results/spark_gcp.jsonl": "Historical only, omitted from manuscript. Warm 1M and retail rows, seed 7.",
+    "results/spark_gcp_large.jsonl": "Historical only, omitted from manuscript. 10M rows, seed 7, sessions 0 and 1.",
+    "results/h4.jsonl": "Table A7 medium bound sweep.",
+    "results/h4_large.jsonl": "Table A7 large bound sweep.",
+    "results/h4_robust.jsonl": "Table A8 heavy tail, seeds 7, 8, and 9.",
     "results/adversarial.jsonl": "Drift paragraph and Figure 2.",
-    "results/datadiff.jsonl": "Table A10.",
-    "results/h1_qwen.jsonl": "Tables A11--A13, qwen2.5-coder generated suite. Other model files are the same study.",
-    "results/h1_human_qwen.jsonl": "Table A14 author-written suite. Not the structured-output rescore.",
+    "results/datadiff.jsonl": "Table A9.",
+    "results/h1_qwen.jsonl": "Tables A10--A12, qwen2.5-coder generated suite. Other model files are the same study.",
+    "results/h1_human_qwen.jsonl": "Table A13 author-written suite. Not the structured-output rescore.",
 }
 
 
@@ -269,6 +286,14 @@ def main_numbers(text):
 
 
 def paired_tex():
+    import subprocess, sys, numpy
+    if sys.version_info[:2] != (3,11) or numpy.__version__ != "2.4.6":
+        raise RuntimeError("Use CPython 3.11 and requirements-local.txt to regenerate the snapshot.")
+    computed = subprocess.check_output([sys.executable, "score_sql_pair.py",
+        "revision/paired/replies.jsonl"], cwd=ROOT)
+    if json.loads(computed) != json.loads((ROOT/"revision/paired/summary.json").read_text()):
+        raise ValueError("Archived SQL summary differs from offline scoring")
+
     scores = json.loads((ROOT/"revision/paired/summary.json").read_text())
     replies = load_jsonl(ROOT/"revision/paired/replies.jsonl")
     if scores["gold_execution_checks"] != 146 or len(replies) != 400:
@@ -289,7 +314,7 @@ def paired_tex():
                 raise ValueError("Paired counts disagree")
         vals = [d[k] for k in ("slots_exact","sql_exact","slots_only","sql_only","slots_result","sql_result")]
         rows.append(" & ".join(map(str,[name,n]+vals)))
-    return table(27, "Matched grammar control. Counts include clarification and refusal. Slots only and SQL only count paired wins on the primary criterion. The last two columns use key-set agreement for executable cases.",
+    return table(27, "Matched grammar control. Snapshot seed 7, model seed 0. Rebuild the snapshot with CPython 3.11 and NumPy 2.4.6 for key-set scoring. Counts include clarification and refusal. Slots only and SQL only count paired wins on the primary criterion. The last two columns use key-set agreement for executable cases.",
                  "lrrrrrrr","Suite & Questions & Slots exact & SQL exact & Slots only & SQL only & Slots secondary & SQL secondary",rows,r"\label{tab:pair}")
 
 
@@ -389,7 +414,8 @@ def build():
     tex.append(e6_tex())
     tex.append(e8_tex(e8, session, arms, turns))
     tex.append(ivm_tex())
-    tex.append(paired_tex())
+    paired = paired_tex()
+    tex.append(paired)
     (OUT_DIR / "revision_tables.tex").write_text(main_numbers("\n".join(tex)) + "\n")
     parts = {
         "e1_table.tex": e1_tex(e1),
@@ -397,7 +423,7 @@ def build():
         "e2_table.tex": e2_tex(e2),
         "e4_table.tex": e4_tex(by_fault),
         "e6_table.tex": e6_tex(),
-        "sql_table.tex": paired_tex(),
+        "sql_table.tex": paired,
         "ivm_table.tex": ivm_tex(),
         "e8_tables.tex": e8_tex(e8, session, arms, turns),
     }
@@ -417,7 +443,7 @@ def build():
         note = HISTORICAL_NOTE.get(rel, "Revision table input.")
         lines.append(f"| `{rel}` | `{sha256(path)}` | {note} |")
     lines.append("")
-    lines.append("E3 outside-writer results are `revision/E3_kit/incoming_results/E3_RESULTS.md`, scored from `revision/E3_kit/incoming_results/e3_qwen2_5_coder_7b.jsonl`. Table 5 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 4.")
+    lines.append("Table 11 uses the 7B and 30B responses in revision/E3_kit/incoming_results/. Run tools/check_conversation_results.py --keys to regenerate conversation_check.json. See CONVERSATIONS.md for the paired check and tools/replay_conversations.py for both planner replays. Table 5 is scored from the `qwen3:30b-a3b` rows in `revision/E1/human.jsonl` and `revision/E1/template.jsonl` (cap 1,500, schema on structured output only) and from `revision/E1/cap4096_json/` (cap 4,096, schema on both front ends). The 7B rows in the same human and template files remain Table 4.")
     lines.append("")
     SOURCES_MD.write_text("\n".join(lines))
     print(f"wrote {OUT_DIR / 'revision_tables.tex'}")
@@ -549,7 +575,7 @@ def e1_qwen_tex(qwen):
 \begin{{table*}}[!t]
 \setcounter{{table}}{{18}}
 \renewcommand{{\thetable}}{{\arabic{{table}}}}
-\caption{{Output constraints and repeatability for \texttt{{qwen3:30b-a3b}} with thinking disabled and temperature zero. At 1,500 tokens only structured output used the schema. At 4,096 tokens A and B are repeated calls with identical settings and distinct cache labels (slot and structured, respectively). An unparseable reply to h15 in repeat A receives no clarification credit.}}
+\caption{{Output constraints and repeatability for \texttt{{qwen3:30b-a3b}} with thinking disabled and temperature zero. Snapshot seed 7, model seed 0. At 1,500 tokens only structured output used the schema. At 4,096 tokens A and B are repeated calls with identical settings and distinct cache labels (slot and structured, respectively). An unparseable reply to h15 in repeat A receives no clarification credit.}}
 \centering\footnotesize
 \resizebox{{\textwidth}}{{!}}{{%
 \begin{{tabular}}{{llllrrrr}}
@@ -585,7 +611,7 @@ def e1_tex(e1):
 \begin{{table*}}[!t]
 \setcounter{{table}}{{17}}
 \renewcommand{{\thetable}}{{\arabic{{table}}}}
-\caption{{Structured output versus slot filling for \texttt{{qwen2.5-coder:7b}}, temperature 0, score version 2. Exact specification is the primary execution count. Raw clarification is the model's own action, before the catalog rewrite. Result-set match is secondary: on this seed a wrong cent threshold can still return the gold identifiers. Source: \texttt{{revision/E1/human.jsonl}} and \texttt{{revision/E1/template.jsonl}}.}}
+\caption{{Structured output versus slot filling for \texttt{{qwen2.5-coder:7b}}, temperature 0, score version 2. Snapshot seed 7, model seed 0. Exact specification is the primary execution count. Raw clarification is the model's own action, before the catalog rewrite. Result-set match is secondary: on this seed a wrong cent threshold can still return the gold identifiers. Source: \texttt{{revision/E1/human.jsonl}} and \texttt{{revision/E1/template.jsonl}}.}}
 \centering\footnotesize
 \resizebox{{\textwidth}}{{!}}{{%
 \begin{{tabular}}{{lllllll}}
@@ -684,6 +710,7 @@ def e6_tex():
     for f,counts in [("ref48.json",(25,23)),("ref300.json",(168,132))]:
         r=json.loads((d/f).read_text())
         if (r["safe_pairs"],r["unsafe_pairs"])!=counts or r["unsafe_accepted"] or r["safe_mismatch"]: raise ValueError(f)
+    if "61 passed," not in (d/"checked.log").read_text(): raise ValueError("Checked suite count")
     if "44 passed," not in (d/"suite.log").read_text(): raise ValueError("Test count")
     drift=load_jsonl(d/"drift.jsonl")
     if len(drift)!=1100 or len({tuple(a[k] for k in ("workload","seed","drift_rate","session","system","turn","guard")) for a in drift})!=1100 or sum(r["guard"]=="on" and r["cls_f1"]==1 for r in drift)!=550: raise ValueError("Drift coverage")
@@ -693,13 +720,13 @@ def e6_tex():
 \begin{table*}[!t]
 \setcounter{table}{21}
 \renewcommand{\thetable}{\arabic{table}}
-\caption{Local checks include the window, amount, delay-context and orphan regressions. The refinement generator and pair seeds were 17 and 42, respectively. The 1M Spark check predates the three local regressions. The test suite includes separate emulator and Spark checks of an update beyond the cached hours and a duplicate outside the visible window.}
+\caption{Local checks include the window, amount, delay-context and orphan regressions. The refinement generator and pair seeds were 17 and 42, respectively. The 1M Spark check predates the additional local tests. The test suite includes separate emulator and Spark checks of an update beyond the cached hours and a duplicate outside the visible window.}
 \centering\footnotesize
 \begin{tabular}{ll}
 \toprule
 Check & Result \\
 \midrule
-Local test suite & 44 passed, including five Spark tests \\
+Local test suite & 61 passed, including five Spark tests \\
 Residue comparison in the refinement test & destination, transaction, class, partition, cents, merchant, service \\
 48 pairs & 25 refining, 0 mismatches, 23 non-refining, 0 accepted \\
 300 pairs & 168 refining, 0 mismatches, 132 non-refining, 0 accepted \\
@@ -741,7 +768,7 @@ def e8_tex(e8, session, arms, turns):
         wall=[f"{value(arm,'wall_s'):.2f}" for arm in ["proposed","mv_full_refresh","proposed_record","full_batch"]]
         reads=[f"{value(arm,'input_bytes')/1e6:.1f}" for arm in ["proposed","mv_full_refresh"]]
         detail.append(" & ".join([label]+wall+reads))
-    return result+"\n"+table(24,"Nonfilter turns of Table 9. The view uses full refresh. The two bound changes use record comparison with partition reuse in both guarded arms.","lrrrrrr","Turn & Adaptive (s) & View (s) & Record + reuse (s) & Full scan (s) & Adaptive input MB & View input MB",detail)
+    return result+"\n"+table(24,"Nonfilter turns of Table 9, seeds 7, 8 and 9. The view uses full refresh. The two bound changes use record comparison with partition reuse in both guarded arms.","lrrrrrr","Turn & Adaptive (s) & View (s) & Record + reuse (s) & Full scan (s) & Adaptive input MB & View input MB",detail)
 
 
 def ivm_tex():
@@ -761,12 +788,12 @@ def ivm_tex():
             g=next(v for (turn,k),v in groups.items() if turn.startswith(f"t{t}_") and k==arm)
             def avg(key):
                 return mean(r[key] for r in g)
-            rows.append(f"{label} & {name} & {avg('wall_s')*1000:,.2f} & {avg('rows_examined'):,.0f} & {avg('index_rows'):,.0f} & {avg('scan_bytes')/1e6:.3f} & 3/3")
+            rows.append(f"{label} & {name} & {avg('rows_examined'):,.0f} & {avg('index_rows'):,.0f} & {avg('scan_bytes')/1e6:.3f} & 3/3")
     for arm,name in arms.items():
         q=[r for r in raw if r["record_type"]=="cross_partition" and r["arm"]==arm]
         if len(q)!=2: raise ValueError("Missing drift fixture")
-        rows.append(f"Drift fixture & {name} & -- & -- & -- & -- & {sum(r['agree_fresh'] for r in q)}/2")
-    return table(26,"Local comparison on 1M rows, two destinations, seeds 7, 11 and 19. Scan rows and logical MB exclude the shared driver index. Index rows count source and destination entries per pair on first build. Record plus reuse runs first among the guarded methods and warms the index. Local timing is descriptive, with concurrent model inference. Agreement uses fresh execution for the session and a global key join for the two fixture phases.","llrrrrr","Scenario & Arm & Wall (ms) & Scan rows & Index rows & Logical MB & Agree",rows,r"\label{tab:ivm}")
+        rows.append(f"Drift fixture & {name} & -- & -- & -- & {sum(r['agree_fresh'] for r in q)}/2")
+    return table(26,"Local comparison on 1M rows, two destinations, seeds 7, 11 and 19. Scan rows and logical MB exclude the shared driver index. Index rows count entries newly indexed by each arm. Record plus reuse builds the shared index first. A zero for Proposed means it reused that index. Agreement uses fresh execution for the session and a global key join for the two fixture phases.","llrrrr","Scenario & Arm & Scan rows & Index rows & Logical MB & Agree",rows,r"\label{tab:ivm}")
 
 
 if __name__ == "__main__":

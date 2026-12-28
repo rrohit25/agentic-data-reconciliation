@@ -1,0 +1,44 @@
+{
+  "first": {
+    "by_target": {
+      "clarify": 12,
+      "execute": 79,
+      "refuse": 13
+    },
+    "complete": 25,
+    "turns": 104
+  },
+  "last": {
+    "by_target": {
+      "clarify": 12,
+      "execute": 82,
+      "refuse": 13
+    },
+    "complete": 26,
+    "turns": 107
+  },
+  "local": 93,
+  "misinterpreted": 19,
+  "outcomes": {
+    "clarify": 26,
+    "executed": 101,
+    "refuse": 14,
+    "unsupported": 3
+  },
+  "repaired": 3,
+  "retries": 8,
+  "strategies": {
+    "digest": 19,
+    "digest+reuse": 4,
+    "narrow_prior_residue": 39,
+    "record": 34,
+    "record+reuse": 5
+  },
+  "trace_sha256": "45009f8278de455ae98faaf701fe8bae8dcf0860d93711275cbd79872c29d2c9",
+  "transitions": {
+    "False-False": 3,
+    "False-True": 20,
+    "True-False": 14,
+    "True-True": 48
+  }
+}

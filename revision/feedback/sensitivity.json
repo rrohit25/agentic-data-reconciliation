@@ -1,0 +1,115 @@
+{
+  "all": {
+    "complete": {
+      "30B_slot": 2,
+      "30B_structured": 22,
+      "7B_slot": 17,
+      "7B_structured": 17
+    },
+    "configuration_gap": 5,
+    "format_gap": 20,
+    "n": 51
+  },
+  "by_writer": {
+    "W01": {
+      "complete": {
+        "30B_slot": 1,
+        "30B_structured": 8,
+        "7B_slot": 6,
+        "7B_structured": 6
+      },
+      "configuration_gap": 2,
+      "format_gap": 7,
+      "n": 15
+    },
+    "w1": {
+      "complete": {
+        "30B_slot": 1,
+        "30B_structured": 10,
+        "7B_slot": 9,
+        "7B_structured": 9
+      },
+      "configuration_gap": 1,
+      "format_gap": 9,
+      "n": 24
+    },
+    "w2": {
+      "complete": {
+        "30B_slot": 0,
+        "30B_structured": 2,
+        "7B_slot": 1,
+        "7B_structured": 1
+      },
+      "configuration_gap": 1,
+      "format_gap": 2,
+      "n": 6
+    },
+    "w3": {
+      "complete": {
+        "30B_slot": 0,
+        "30B_structured": 2,
+        "7B_slot": 1,
+        "7B_structured": 1
+      },
+      "configuration_gap": 1,
+      "format_gap": 2,
+      "n": 6
+    }
+  },
+  "record_minus_view_s": {
+    "7": -0.7485453689996575,
+    "8": 6.003831104999335,
+    "9": 3.3899827620002725
+  },
+  "without_seed": {
+    "7": 4.696906933499804,
+    "8": 1.3207186965003075,
+    "9": 2.627642867999839
+  },
+  "without_writer": {
+    "W01": {
+      "complete": {
+        "30B_slot": 1,
+        "30B_structured": 14,
+        "7B_slot": 11,
+        "7B_structured": 11
+      },
+      "configuration_gap": 3,
+      "format_gap": 13,
+      "n": 36
+    },
+    "w1": {
+      "complete": {
+        "30B_slot": 1,
+        "30B_structured": 12,
+        "7B_slot": 8,
+        "7B_structured": 8
+      },
+      "configuration_gap": 4,
+      "format_gap": 11,
+      "n": 27
+    },
+    "w2": {
+      "complete": {
+        "30B_slot": 2,
+        "30B_structured": 20,
+        "7B_slot": 16,
+        "7B_structured": 16
+      },
+      "configuration_gap": 4,
+      "format_gap": 18,
+      "n": 45
+    },
+    "w3": {
+      "complete": {
+        "30B_slot": 2,
+        "30B_structured": 20,
+        "7B_slot": 16,
+        "7B_structured": 16
+      },
+      "configuration_gap": 4,
+      "format_gap": 18,
+      "n": 45
+    }
+  }
+}
